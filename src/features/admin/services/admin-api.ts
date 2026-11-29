@@ -2,6 +2,7 @@ import { apiClient } from '@/services/api-client';
 import type { UserResponse, Role, AuthResponse } from '@/features/auth/types';
 import type { QueryParams } from '@/types/query';
 import type { ApiResponse } from '@/features/chat/types';
+import type { Entitlement, PlanTier } from '@/features/billing/services/billing-api';
 
 export interface AdminUserUpdateRequest {
   active: boolean;
@@ -37,6 +38,7 @@ export interface AdminDashboard { rangeDays: number; totalUsers: number; totalSp
 export interface AiModelPrice { inputPerMillionUsd: number; cachedInputPerMillionUsd: number; outputPerMillionUsd: number; }
 export interface AdminAiSettings { apiKeyConfigured: boolean; keyFingerprint?: string; benchmarkApiKeyConfigured: boolean; benchmarkKeyFingerprint?: string; chatModel: string; parserModel: string; embeddingModel: string; benchmarkJudgeModel: string; benchmarkJudgeEmbeddingModel: string; vndPerUsd: number; pricingVersion: string; modelPrices: Record<string, AiModelPrice>; updatedAt?: string; }
 export interface AdminAiSettingsUpdate extends Omit<AdminAiSettings, 'apiKeyConfigured' | 'keyFingerprint' | 'benchmarkApiKeyConfigured' | 'benchmarkKeyFingerprint' | 'updatedAt'> { apiKey?: string; benchmarkApiKey?: string; }
+export interface AiSettingsValidation { valid: boolean; checks: Array<{ name: string; valid: boolean; message: string }>; }
 export interface AiSettingsChange {
   group: 'CHAT' | 'BENCHMARK' | 'PRICING';
   field: string;
@@ -62,6 +64,7 @@ export const adminApi = {
     const response = await apiClient.put<ApiResponse<UserResponse>>(`/admin/users/${id}`, data);
     return response.data.result;
   },
+  updateUserPlan: async (id: number, plan: PlanTier): Promise<Entitlement> => (await apiClient.patch<ApiResponse<Entitlement>>(`/admin/users/${id}/plan`, { plan })).data.result,
 
   deleteUser: async (id: number): Promise<void> => {
     await apiClient.delete<ApiResponse<void>>(`/admin/users/${id}`);
@@ -83,4 +86,5 @@ export const adminApi = {
     return response.data.result;
   },
   updateAiSettings: async (data: AdminAiSettingsUpdate): Promise<AdminAiSettings> => (await apiClient.put<ApiResponse<AdminAiSettings>>('/admin/ai-settings', data)).data.result,
+  validateAiSettings: async (): Promise<AiSettingsValidation> => (await apiClient.post<ApiResponse<AiSettingsValidation>>('/admin/ai-settings/validate')).data.result,
 };
