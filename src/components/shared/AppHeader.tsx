@@ -26,12 +26,12 @@ export const AppHeader = ({ context, navigation, actions, homeHref = "/" }: AppH
       {context}
     </div>
     {navigation && (
-      <div className="col-start-1 row-start-2 flex h-11 min-w-0 items-center lg:col-start-2 lg:row-start-1 lg:ml-3 lg:h-16">
+      <div className={`col-start-1 flex h-11 min-w-0 items-center lg:col-start-2 lg:row-start-1 lg:ml-3 lg:h-16 ${actions ? "col-span-2 row-start-3 sm:col-span-1 sm:row-start-2" : "row-start-2"}`}>
         {navigation}
       </div>
     )}
     {actions && (
-      <div className="col-start-2 row-start-2 flex h-11 items-center justify-end lg:col-start-3 lg:row-start-1 lg:h-16">
+      <div className="col-span-2 col-start-1 row-start-2 flex h-11 items-center justify-end gap-1 sm:col-span-1 sm:col-start-2 lg:col-start-3 lg:row-start-1 lg:h-16">
         {actions}
       </div>
     )}

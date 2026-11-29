@@ -9,7 +9,7 @@ export const safeReturnTo = (value: string | null | undefined): string | null =>
     const allowed = url.pathname === "/app" || url.pathname === "/profile" ||
       /^\/space\/[1-9]\d*(?:\/settings)?$/.test(url.pathname) ||
       /^\/join\/[A-Za-z0-9-]+$/.test(url.pathname) ||
-      /^\/admin\/users?$/.test(url.pathname);
+      url.pathname === "/admin" || /^\/admin\/users?$/.test(url.pathname);
     return allowed ? url.pathname + url.search + url.hash : null;
   } catch { return null; }
 };
