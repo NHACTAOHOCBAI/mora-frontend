@@ -14,6 +14,23 @@ export interface DocumentResponse {
   createdAt: string;
 }
 
+export interface DocumentOutlineItem {
+  title: string;
+  pageNumber: number;
+  level: number;
+}
+
+export interface DocumentOutline {
+  status: "PENDING" | "READY" | "UNAVAILABLE" | "FAILED";
+  source: "BOOKMARK" | "HEADING" | "AI" | null;
+  items: DocumentOutlineItem[];
+}
+
+export const getDocumentOutline = async (id: number): Promise<DocumentOutline> => {
+  const response = await apiClient.get<ApiResponse<DocumentOutline>>(`/documents/${id}/outline`);
+  return response.data.result;
+};
+
 export const uploadDocument = async (spaceId: number, file: File): Promise<DocumentResponse> => {
   const formData = new FormData();
   formData.append('spaceId', spaceId.toString());

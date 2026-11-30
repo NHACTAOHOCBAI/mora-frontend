@@ -515,6 +515,8 @@ export const SpaceDetailPage: React.FC = () => {
               </div>
               <div className="flex-1 min-h-0">
                 <PdfViewer
+                  key={selectedDocument.id}
+                  documentId={selectedDocument.id}
                   url={selectedDocument.storageUrl}
                   currentPage={citationPage}
                   onPageChange={setCitationPage}

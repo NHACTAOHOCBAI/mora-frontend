@@ -161,7 +161,7 @@ export function SpaceSettingsPage() {
               </div>
             </SpaceViewFrame>
           </section>
-          {selectedDocument && <section className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden rounded-2xl border border-border bg-card"><div className="flex items-center justify-between gap-3 border-b p-3"><span className="truncate text-sm">{selectedDocument.name}</span><Button variant="ghost" size="icon" aria-label="Đóng tài liệu" onClick={() => setSelectedDocument(null)}><X className="size-4" /></Button></div><div className="flex-1 min-h-0"><PdfViewer url={selectedDocument.storageUrl} currentPage={citationPage} onPageChange={setCitationPage} /></div></section>}
+          {selectedDocument && <section className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden rounded-2xl border border-border bg-card"><div className="flex items-center justify-between gap-3 border-b p-3"><span className="truncate text-sm">{selectedDocument.name}</span><Button variant="ghost" size="icon" aria-label="Đóng tài liệu" onClick={() => setSelectedDocument(null)}><X className="size-4" /></Button></div><div className="flex-1 min-h-0"><PdfViewer key={selectedDocument.id} documentId={selectedDocument.id} url={selectedDocument.storageUrl} currentPage={citationPage} onPageChange={setCitationPage} /></div></section>}
         </div>
       </div>
     </div>

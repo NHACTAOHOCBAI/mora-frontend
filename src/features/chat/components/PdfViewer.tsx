@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useId } from 'react';
 import { Document, Page, pdfjs } from 'react-pdf';
 import {
   ChevronLeft,
@@ -9,9 +9,11 @@ import {
   Loader2,
   Maximize2,
   Shrink,
+  ListTree,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PdfOutline } from './PdfOutline';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
 import 'react-pdf/dist/Page/TextLayer.css';
 
@@ -20,12 +22,15 @@ import 'react-pdf/dist/Page/TextLayer.css';
 pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
 interface PdfViewerProps {
+  documentId: number;
   url: string;
   currentPage: number;
   onPageChange?: (page: number) => void;
 }
 
-export const PdfViewer: React.FC<PdfViewerProps> = ({ url, currentPage, onPageChange }) => {
+export const PdfViewer: React.FC<PdfViewerProps> = ({ documentId, url, currentPage, onPageChange }) => {
+  const [outlineOpen, setOutlineOpen] = useState(false);
+  const outlineId = useId();
   const [numPages, setNumPages] = useState<number | null>(null);
   const [activePage, setActivePage] = useState<number>(1);
   const [inputPage, setInputPage] = useState<string>('1');
@@ -199,9 +204,21 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ url, currentPage, onPageCh
   return (
     <div className="relative flex h-full min-h-0 flex-col overflow-hidden border-l border-border bg-card select-none">
       {/* Control Bar - Clean Modern PDF Toolbar */}
-      <div className="flex items-center justify-between px-3 py-1.5 bg-card border-b border-border text-foreground shrink-0 shadow-2xs z-10">
+      <div className="flex flex-wrap items-center justify-between gap-y-1 px-3 py-1.5 bg-card border-b border-border text-foreground shrink-0 shadow-2xs z-10">
         {/* Điều hướng trang */}
         <div className="flex items-center gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 gap-1 px-2 text-xs"
+            aria-expanded={outlineOpen}
+            aria-controls={outlineOpen ? outlineId : undefined}
+            onClick={() => setOutlineOpen((open) => !open)}
+          >
+            <ListTree className="size-4" aria-hidden />
+            Mục lục
+          </Button>
           <Button
             variant="ghost"
             size="icon"
@@ -300,6 +317,21 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ url, currentPage, onPageCh
       </div>
 
       {/* PDF Document Container */}
+      <div className="relative flex min-h-0 flex-1">
+        {outlineOpen && (
+          <PdfOutline
+            id={outlineId}
+            documentId={documentId}
+            activePage={activePage}
+            onClose={() => setOutlineOpen(false)}
+            onSelect={(page) => {
+              if (numPages && page >= 1 && page <= numPages) {
+                handlePageChange(page);
+                if (!window.matchMedia("(min-width: 768px)").matches) setOutlineOpen(false);
+              }
+            }}
+          />
+        )}
       <div
         ref={containerRef}
         className="flex min-h-0 flex-1 flex-col items-center divide-y divide-border/50 overflow-x-auto overflow-y-auto bg-background p-0 scroll-smooth [&_.react-pdf__Page]:!max-w-none [&_.react-pdf__Page__canvas]:!max-w-none [&_.react-pdf__Page__canvas]:!mx-auto"
@@ -365,6 +397,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ url, currentPage, onPageCh
               );
             })}
         </Document>
+      </div>
       </div>
     </div>
   );
