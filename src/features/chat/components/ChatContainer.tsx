@@ -7,14 +7,13 @@ import {
   User,
   MapPin,
   Loader2,
-  Square,
   Sparkles,
   Copy,
   Check,
   Pin,
 } from "lucide-react";
 import { MarkdownResponse } from "@/components/shared/MarkdownResponse";
-import type { Message, Citation } from "../types";
+import type { Message, Citation, PendingAiChat } from "../types";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -54,6 +53,7 @@ interface MemoizedMessageItemProps {
   copiedId: number | null;
   onCitationClick: (pageNumber: number, documentId?: number) => void;
   handleCopyText: (id: number, text: string) => void;
+  pendingStatus?: string;
 }
 
 const MemoizedMessageItem = React.memo(
@@ -71,13 +71,13 @@ const MemoizedMessageItem = React.memo(
     copiedId,
     onCitationClick,
     handleCopyText,
+    pendingStatus,
   }: MemoizedMessageItemProps) => {
     const [showTimestamp, setShowTimestamp] = useState(false);
     const timestampId = useId();
     const touchStart = useRef<{ x: number; y: number } | null>(null);
     const timestamp = new Date(message.timestamp);
-    const isPreparingAnswer = isAI && !message.text && !!message.streamStatus;
-    const canCopyAnswer = isAI && message.id > 0 && !message.streamStatus && !!message.text.trim();
+    const canCopyAnswer = isAI && message.id > 0 && !!message.text.trim();
     const hasTimestamp = Number.isFinite(timestamp.getTime());
     const timeLabel = hasTimestamp
       ? timestamp.toLocaleTimeString("vi-VN", {
@@ -89,7 +89,7 @@ const MemoizedMessageItem = React.memo(
     return (
       <div
         key={message.id}
-        data-message-id={message.id}
+        data-message-id={pendingStatus ? undefined : message.id}
         data-group-start={isGroupStart}
         data-group-end={isGroupEnd}
         className={cn(
@@ -156,7 +156,7 @@ const MemoizedMessageItem = React.memo(
           <Tooltip disabled={!hasTimestamp || showTimestamp}>
             <TooltipTrigger
               render={<div />}
-              tabIndex={0}
+              tabIndex={pendingStatus ? undefined : 0}
               aria-describedby={
                 hasTimestamp
                   ? `${timestampId}${showTimestamp ? "-touch" : ""}`
@@ -198,12 +198,14 @@ const MemoizedMessageItem = React.memo(
                       : "bg-card border-border text-foreground"
               }`}
             >
-              {isPreparingAnswer ? (
-                <div className="flex items-center gap-2 py-0.5 text-muted-foreground" role="status" aria-live="polite">
-                  <Loader2 className="size-3.5 animate-spin text-primary" />
-                  <span>{message.streamStatus}</span>
+              {pendingStatus ? (
+                <div className="flex items-center gap-2 text-muted-foreground" role="status">
+                  <Loader2 className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
+                  {pendingStatus}
                 </div>
-              ) : <MarkdownResponse text={message.text} />}
+              ) : (
+                <MarkdownResponse text={message.text} />
+              )}
 
               {/* Copy text action */}
               {canCopyAnswer && (
@@ -253,14 +255,6 @@ const MemoizedMessageItem = React.memo(
           )}
 
           {/* Citations */}
-          {isAI &&
-            message.streamStatus === "Đang kiểm tra nguồn…" &&
-            (!message.citations || message.citations.length === 0) && (
-              <div className="flex flex-wrap gap-1.5 pt-0.5 pl-1" aria-label="Đang tải nguồn trích dẫn">
-                <span className="h-7 w-48 rounded-lg border border-transparent bg-muted animate-pulse" />
-                <span className="h-7 w-36 rounded-lg border border-transparent bg-muted animate-pulse" />
-              </div>
-            )}
           {isAI &&
             message.citations &&
             message.citations.length > 0 &&
@@ -375,7 +369,8 @@ interface ChatContainerProps {
   onSendMessage: (text: string) => void;
   onSendGroupMessage?: (text: string) => void;
   isLoading: boolean;
-  onStopGenerating?: () => void;
+  pendingAiChats?: PendingAiChat[];
+  aiProgressAvailable?: boolean;
   onCitationClick: (pageNumber: number, documentId?: number) => void;
   selectedDocCount?: number;
   totalDocCount?: number;
@@ -399,7 +394,8 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
   onSendMessage,
   onSendGroupMessage,
   isLoading,
-  onStopGenerating,
+  pendingAiChats = [],
+  aiProgressAvailable = true,
   onCitationClick,
   selectedDocCount = 0,
   totalDocCount = 0,
@@ -524,7 +520,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
 
   // Gửi tin nhắn trao đổi nhóm (người-người)
   const handleSendToGroup = () => {
-    if (!inputValue.trim() || isLoading) return;
+    if (!inputValue.trim()) return;
     handleStopTyping();
     setShowAiSuggestion(false);
 
@@ -598,7 +594,6 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
   const handleMessagesScroll = useCallback(() => {
     const container = messagesRef.current;
     if (!container) return;
-    // Do not pull someone away from older messages while the answer streams.
     followLatestRef.current = container.scrollHeight - container.scrollTop - container.clientHeight < 80;
   }, []);
 
@@ -610,7 +605,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
       if (container && followLatestRef.current) container.scrollTop = container.scrollHeight;
       scrollFrameRef.current = null;
     });
-  }, [messages]);
+  }, [messages.length, pendingAiChats.length]);
 
   useEffect(() => () => {
     if (scrollFrameRef.current !== null) cancelAnimationFrame(scrollFrameRef.current);
@@ -648,12 +643,24 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
     mode === "ai" || membersCount === 1
       ? handleSendToAi()
       : handleSendToGroup();
+  const aiSendPending = isLoading && (mode === "ai" || isAiTriggerMessage(inputValue));
+  const persistedRequests = new Set(messages.map((message) => message.requestId));
+  const progressLabels = {
+    analyzing: "Đang phân tích câu hỏi…",
+    retrieving: "Đang tìm trong tài liệu…",
+    writing: "Đang soạn câu trả lời…",
+    checking: "Đang kiểm tra căn cứ…",
+    rewriting: "Đang soạn lại câu trả lời…",
+    saving: "Đang hoàn tất câu trả lời…",
+    completed: "",
+    failed: "",
+  };
 
   return (
     <div className="flex flex-col flex-1 min-h-0 text-foreground">
       {/* Messages List */}
       <div ref={messagesRef} onScroll={handleMessagesScroll} className="flex-1 overflow-y-auto p-4 md:px-8 md:py-10 flex flex-col w-full">
-        {messages.length === 0 ? (
+        {messages.length === 0 && pendingAiChats.length === 0 ? (
           <div className="flex-1 flex items-center justify-center text-center">
             <p className="text-sm text-muted-foreground">
               Bắt đầu cuộc trò chuyện của bạn.
@@ -705,6 +712,30 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
             );
           })
         )}
+        {pendingAiChats.map(({ requestId, stage, question, fullName }) => (
+          <div key={requestId} className="mt-4 space-y-2">
+            {question && !persistedRequests.has(requestId) && (
+              <div className="flex flex-col items-end gap-1">
+                {fullName && <span className="text-xs text-muted-foreground">{fullName}</span>}
+                <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-xl border border-primary/20 bg-primary/5 px-3 py-2 text-sm">
+                  {question}
+                </p>
+              </div>
+            )}
+            <MemoizedMessageItem
+              message={{ id: -1, sender: "assistant", text: "", timestamp: "" }}
+              isAI
+              isAiQuery={false}
+              isSelf={false}
+              isGroupStart
+              isGroupEnd
+              copiedId={null}
+              onCitationClick={onCitationClick}
+              handleCopyText={handleCopyText}
+              pendingStatus={aiProgressAvailable ? progressLabels[stage] : "Đang chờ câu trả lời…"}
+            />
+          </div>
+        ))}
 
       </div>
 
@@ -808,23 +839,18 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
                   ? "Bạn muốn hiểu điều gì từ tài liệu?"
                   : "Nhắn tin trao đổi với nhóm..."
               }
-              disabled={isLoading}
               rows={2}
               className="min-h-12 max-h-40 resize-none border-0 bg-transparent px-2.5 py-0 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
             />
             <Button
               type="button"
               size="icon"
-              aria-label={isLoading ? "Dừng tạo câu trả lời" : mode === "ai" ? "Gửi câu hỏi cho Mora" : "Gửi tin nhắn nhóm"}
-              disabled={isLoading ? !onStopGenerating : !inputValue.trim()}
-              onClick={isLoading ? onStopGenerating : send}
+              aria-label={mode === "ai" ? "Gửi câu hỏi cho Mora" : "Gửi tin nhắn nhóm"}
+              disabled={aiSendPending || !inputValue.trim()}
+              onClick={send}
               className="size-8 shrink-0 rounded-lg"
             >
-              {isLoading ? (
-                <Square className="size-3.5" fill="currentColor" />
-              ) : (
-                <ArrowUp className="size-4" />
-              )}
+              <ArrowUp className="size-4" />
             </Button>
           </div>
         </div>

@@ -17,10 +17,12 @@ import {
 import { useSpaceDetail } from "@/features/chat/hooks/useSpace";
 import {
   useSendGroupMessage,
+  useSendSpaceChatMessage,
   useSpaceChatHistory,
   useClearSpaceChatHistory,
 } from "@/features/chat/hooks/useChat";
-import { streamSpaceChatMessage, cancelSpaceChatStream } from "@/features/chat/services/chat-api";
+import { AI_CHAT_TIMEOUT_MS } from "@/features/chat/services/chat-api";
+import { applyAiProgress } from "@/features/chat/ai-progress";
 import { useSpaceSocket } from "@/features/chat/hooks/useSpaceSocket";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useMessagePins } from "@/features/chat/hooks/useMessagePins";
@@ -30,7 +32,8 @@ import { PdfViewer } from "@/features/chat/components/PdfViewer";
 import { StudySetPanel } from "@/features/study/components/StudySetPanel";
 import type {
   Message,
-  AiStreamEvent,
+  AiProgressEvent,
+  PendingAiChat,
   TypingNotification,
   SpaceDetailResponse,
 } from "@/features/chat/types";
@@ -43,6 +46,15 @@ import { getErrorMessage } from "@/lib/api-error";
 // Import subcomponents
 import { SpaceSidebar } from "./components/SpaceSidebar";
 
+function mergeMessages(previous: Message[], incoming: Message[]) {
+  const byId = new Map(previous.map((message) => [message.id, message]));
+  for (const message of incoming) {
+    const requestId = message.requestId ?? byId.get(message.id)?.requestId;
+    byId.set(message.id, { ...message, requestId });
+  }
+  return [...byId.values()].sort((left, right) => left.id - right.id);
+}
+
 export const SpaceDetailPage: React.FC = () => {
   const { spaceId: spaceIdParam } = useParams<{ spaceId: string }>();
   const spaceId = Number(spaceIdParam);
@@ -54,11 +66,9 @@ export const SpaceDetailPage: React.FC = () => {
 
   const { user: currentUser } = useAuth();
 
+  const [aiProgress, setAiProgress] = useState<Record<string, PendingAiChat>>({});
+  const pendingAiRequest = useRef<string | null>(null);
   const [spaceMessages, setSpaceMessages] = useState<Message[]>([]);
-  const streamDraftsRef = useRef(new Map<string, { userTemporaryId?: number; assistantTemporaryId: number }>());
-  const lastStreamSequenceRef = useRef(new Map<string, number>());
-  const pendingStreamTextRef = useRef(new Map<string, string>());
-  const streamFlushFrameRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(
     () => window.innerWidth < 768,
   );
@@ -102,7 +112,14 @@ export const SpaceDetailPage: React.FC = () => {
   const pinnedIds = new Set(pins.map(pin => pin.message.id));
   const handleStateChanged = useCallback((historyChanged: boolean) => {
     void queryClient.invalidateQueries({ queryKey: ["message-pins", spaceId] });
-    if (historyChanged) void queryClient.invalidateQueries({ queryKey: ["chat-history", "space", spaceId] });
+    if (historyChanged) {
+      setSpaceMessages([]);
+      const ownRequestId = pendingAiRequest.current;
+      setAiProgress((previous) => Object.fromEntries(Object.entries(previous).filter(([id, event]) =>
+        id === ownRequestId || event.stage === "completed" || event.stage === "failed",
+      )));
+      void queryClient.invalidateQueries({ queryKey: ["chat-history", "space", spaceId] });
+    }
   }, [queryClient, spaceId]);
   const { togglePin } = pinsQuery;
   const handlePin = useCallback((messageId: number, pinned: boolean) => {
@@ -115,34 +132,7 @@ export const SpaceDetailPage: React.FC = () => {
   };
 
   const sendGroupMessageMutation = useSendGroupMessage();
-  const [isAiProcessing, setIsAiProcessing] = useState(false);
-  const activeStreamRequestRef = useRef<string | null>(null);
-
-  const flushStreamText = useCallback(() => {
-    const pending = new Map(pendingStreamTextRef.current);
-    pendingStreamTextRef.current.clear();
-    streamFlushFrameRef.current = null;
-    if (!pending.size) return;
-    setSpaceMessages(prev => prev.map(message => {
-      for (const [generationId, text] of pending) {
-        const draft = streamDraftsRef.current.get(generationId);
-        if (draft?.assistantTemporaryId === message.id) return { ...message, text: message.text + text, streamStatus: "Đang soạn câu trả lời…" };
-      }
-      return message;
-    }));
-  }, []);
-
-  const queueStreamText = useCallback((generationId: string, text: string) => {
-    pendingStreamTextRef.current.set(generationId, (pendingStreamTextRef.current.get(generationId) || "") + text);
-    // Parsing Markdown on every network chunk is expensive.  Small batches retain
-    // the typing effect while keeping layout and React work stable.
-    if (streamFlushFrameRef.current === null) streamFlushFrameRef.current = setTimeout(flushStreamText, 80);
-  }, [flushStreamText]);
-
-  useEffect(() => () => {
-    if (streamFlushFrameRef.current !== null) clearTimeout(streamFlushFrameRef.current);
-  }, []);
-
+  const sendAiMessage = useSendSpaceChatMessage();
   // Chat History hooks (Initial load without 3s polling)
   const { data: spaceHistoryData } = useSpaceChatHistory(spaceId, { enabled: validSpaceId });
 
@@ -154,73 +144,25 @@ export const SpaceDetailPage: React.FC = () => {
     Record<number, { name: string; expiry: number }>
   >({});
 
+  const recordAiProgress = useCallback((event: AiProgressEvent) => {
+    const expiresAt = Date.now() + AI_CHAT_TIMEOUT_MS;
+    setAiProgress((previous) => applyAiProgress(previous, event, expiresAt));
+  }, []);
+
+  const handleAiProgress = useCallback((event: AiProgressEvent) => {
+    recordAiProgress(event);
+    if (event.stage === "completed") {
+      void queryClient.invalidateQueries({ queryKey: ["chat-history", "space", spaceId] });
+    }
+  }, [queryClient, recordAiProgress, spaceId]);
+
   // Real-time WebSocket handlers
-  const handleSocketMessageReceived = useCallback((newMsg: Message) => {
-    setSpaceMessages((prev) => {
-      // The sender already rendered this question optimistically.  Reconcile it
-      // here so the assistant draft never jumps above the user message.
-      if (newMsg.messageType === "AI_QUERY" && newMsg.userId === currentUser?.id) {
-        const optimisticIndex = prev.findIndex((m) => m.id < 0 && m.messageType === "AI_QUERY" && m.userId === currentUser?.id && m.text === newMsg.text);
-        if (optimisticIndex !== -1) {
-          const updated = [...prev];
-          updated[optimisticIndex] = newMsg;
-          return updated;
-        }
-      }
-      const existingIndex = prev.findIndex((m) => m.id === newMsg.id);
-      if (existingIndex !== -1) {
-        const updated = [...prev];
-        updated[existingIndex] = newMsg;
-        return updated;
-      }
-      return [...prev, newMsg];
-    });
-
-    if (newMsg.messageType === "AI_RESPONSE") {
-      setIsAiProcessing(false);
-    } else if (newMsg.messageType === "AI_QUERY") {
-      setIsAiProcessing(true);
+  const handleSocketMessageReceived = useCallback((message: Message) => {
+    setSpaceMessages((previous) => mergeMessages(previous, [message]));
+    if (message.requestId && message.messageType === "AI_RESPONSE") {
+      recordAiProgress({ requestId: message.requestId, sequence: Number.MAX_SAFE_INTEGER, stage: "completed" });
     }
-  }, [currentUser?.id]);
-
-  const handleAiStreamEvent = useCallback((event: AiStreamEvent) => {
-    const previousSequence = lastStreamSequenceRef.current.get(event.generationId) ?? 0;
-    if (event.sequence <= previousSequence) return;
-    lastStreamSequenceRef.current.set(event.generationId, event.sequence);
-    const draft = streamDraftsRef.current.get(event.generationId);
-    const statusLabel: Record<string, string> = { retrieving: "Đang tìm trong tài liệu…", generating: "Đang soạn câu trả lời…", citing: "Đang kiểm tra nguồn…" };
-
-    if (event.type === "accepted" && event.message) {
-      const savedQuestion = { ...event.message, timestamp: new Date(event.message.timestamp) };
-      const assistantTemporaryId = draft?.assistantTemporaryId ?? -(Date.now() + Math.floor(Math.random() * 100000));
-      streamDraftsRef.current.set(event.generationId, { userTemporaryId: draft?.userTemporaryId, assistantTemporaryId });
-      setSpaceMessages((prev) => {
-        const persistedIndex = prev.findIndex(m => m.id === savedQuestion.id);
-        const userIndex = persistedIndex >= 0 ? persistedIndex : (draft?.userTemporaryId == null ? -1 : prev.findIndex(m => m.id === draft.userTemporaryId));
-        const next = [...prev];
-        if (userIndex >= 0) next[userIndex] = savedQuestion;
-        else next.push(savedQuestion);
-        if (!next.some(m => m.id === assistantTemporaryId)) next.push({ id: assistantTemporaryId, sender: "assistant", messageType: "AI_RESPONSE", text: "", timestamp: new Date(), streamStatus: "Đang chuẩn bị câu trả lời…" });
-        return next;
-      });
-      return;
-    }
-    if (!draft) return;
-    if (event.type === "status") {
-      setSpaceMessages(prev => prev.map(m => m.id === draft.assistantTemporaryId ? { ...m, streamStatus: statusLabel[event.stage || ""] || "Đang chuẩn bị câu trả lời…" } : m));
-    } else if (event.type === "delta") {
-      queueStreamText(event.generationId, event.text || "");
-    } else if (event.type === "citations") {
-      setSpaceMessages(prev => prev.map(m => m.id === draft.assistantTemporaryId ? { ...m, citations: event.citations || [] } : m));
-    } else if (event.type === "done" && event.message) {
-      const completed = { ...event.message, timestamp: new Date(event.message.timestamp) };
-      setSpaceMessages(prev => prev.filter(m => m.id !== completed.id).map(m => m.id === draft.assistantTemporaryId ? completed : m));
-      streamDraftsRef.current.delete(event.generationId);
-      lastStreamSequenceRef.current.delete(event.generationId);
-    } else if (event.type === "error") {
-      setSpaceMessages(prev => prev.map(m => m.id === draft.assistantTemporaryId ? { ...m, text: event.text || "Không thể tạo câu trả lời.", streamStatus: undefined } : m));
-    }
-  }, [queueStreamText]);
+  }, [recordAiProgress]);
 
   const handleSocketTypingReceived = useCallback(
     (info: TypingNotification) => {
@@ -245,10 +187,10 @@ export const SpaceDetailPage: React.FC = () => {
     [currentUser?.id],
   );
 
-  const { sendTyping } = useSpaceSocket({
+  const { sendTyping, isConnected } = useSpaceSocket({
     spaceId: validSpaceId ? spaceId : undefined,
     onMessageReceived: handleSocketMessageReceived,
-    onAiStreamEvent: handleAiStreamEvent,
+    onAiProgress: handleAiProgress,
     onTypingReceived: handleSocketTypingReceived,
     onStateChanged: handleStateChanged,
   });
@@ -291,29 +233,32 @@ export const SpaceDetailPage: React.FC = () => {
     }
   }, [space?.documents]);
 
-  // Load space chat history from DB on initial mount
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSpaceMessages([]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setAiProgress({});
+    pendingAiRequest.current = null;
+  }, [spaceId]);
+
   useEffect(() => {
     if (spaceHistoryData) {
-      // Merge the persisted history refreshed after sending or clearing messages.
+      // A socket message can arrive while a history request is in flight.
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setSpaceMessages(
-        spaceHistoryData.map((msg: Message) => ({
-          id: msg.id,
-          sender: msg.sender,
-          messageType:
-            msg.messageType ||
-            (msg.sender === "assistant" ? "AI_RESPONSE" : "USER_MESSAGE"),
-          text: msg.text,
-          userId: msg.userId,
-          fullName: msg.fullName,
-          userAvatar: msg.userAvatar,
-          timestamp: new Date(msg.timestamp),
-          citations: msg.citations,
-          selectedDocumentIds: msg.selectedDocumentIds,
-        })),
-      );
+      setSpaceMessages((previous) => mergeMessages(previous, spaceHistoryData));
     }
   }, [spaceHistoryData]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setAiProgress((previous) => {
+        const now = Date.now();
+        const live = Object.entries(previous).filter(([, event]) => event.expiresAt > now);
+        return live.length === Object.keys(previous).length ? previous : Object.fromEntries(live);
+      });
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   // Handler toggle 1 tài liệu trong phạm vi AI
   const handleToggleDocForAi = (docId: number) => {
@@ -345,10 +290,7 @@ export const SpaceDetailPage: React.FC = () => {
       { spaceId, text },
       {
         onSuccess: (newMsg) => {
-          setSpaceMessages((prev) => {
-            if (prev.some((m) => m.id === newMsg.id)) return prev;
-            return [...prev, newMsg];
-          });
+          handleSocketMessageReceived(newMsg);
         },
         onError: (err: unknown) => {
           toast.error(getErrorMessage(err));
@@ -359,41 +301,29 @@ export const SpaceDetailPage: React.FC = () => {
 
   // Gửi câu hỏi kích hoạt Trợ lý AI (@Mora Trigger)
   const handleSendMessageToAi = async (text: string) => {
-    if (!text.trim()) return;
-
-    // Chuẩn bị lịch sử
-    const historyDto = spaceMessages.map((msg) => ({
-      sender: msg.sender,
-      text: msg.text,
-    }));
+    if (!text.trim() || pendingAiRequest.current) return;
 
     const requestId = crypto.randomUUID();
-    const temporaryUserId = -Date.now();
-    const temporaryId = -(Date.now() + 1);
-    streamDraftsRef.current.set(requestId, { userTemporaryId: temporaryUserId, assistantTemporaryId: temporaryId });
-    activeStreamRequestRef.current = requestId;
-    setIsAiProcessing(true);
-    setSpaceMessages((prev) => [...prev,
-      { id: temporaryUserId, sender: "user", userId: currentUser?.id, messageType: "AI_QUERY", text, timestamp: new Date() },
-      { id: temporaryId, sender: "assistant", messageType: "AI_RESPONSE", text: "", timestamp: new Date(), streamStatus: "Đang chuẩn bị câu trả lời…" },
-    ]);
+    pendingAiRequest.current = requestId;
+    recordAiProgress({ requestId, sequence: 0, stage: "analyzing", question: text, fullName: currentUser?.fullName });
+    let terminalStage: "completed" | "failed" = "completed";
     try {
-      await streamSpaceChatMessage({ spaceId, question: text, history: historyDto, documentIds: selectedDocIdsForAi.length ? selectedDocIdsForAi : undefined }, requestId, {
-        onEvent: (name, payload) => handleAiStreamEvent({ ...payload, type: name } as AiStreamEvent),
+      await sendAiMessage.mutateAsync({
+        spaceId,
+        question: text,
+        requestId,
+        history: spaceMessages.map(({ sender, text }) => ({ sender, text })),
+        documentIds: selectedDocIdsForAi.length ? selectedDocIdsForAi : undefined,
       });
     } catch (err) {
-      setSpaceMessages((prev) => prev.filter(m => m.id !== temporaryId && m.id !== temporaryUserId));
-      streamDraftsRef.current.delete(requestId);
+      terminalStage = "failed";
       toast.error(getErrorMessage(err));
     } finally {
-      activeStreamRequestRef.current = null;
-      setIsAiProcessing(false);
+      if (pendingAiRequest.current === requestId) {
+        pendingAiRequest.current = null;
+        recordAiProgress({ requestId, sequence: Number.MAX_SAFE_INTEGER, stage: terminalStage });
+      }
     }
-  };
-
-  const handleStopGenerating = () => {
-    const requestId = activeStreamRequestRef.current;
-    if (requestId) void cancelSpaceChatStream(spaceId, requestId);
   };
 
   // Xác nhận xóa lịch sử cuộc trò chuyện
@@ -538,6 +468,8 @@ export const SpaceDetailPage: React.FC = () => {
                 </div>
                 <ChatContainer
                   messages={spaceMessages}
+                  pendingAiChats={Object.values(aiProgress).filter(({ stage }) => stage !== "completed" && stage !== "failed")}
+                  aiProgressAvailable={isConnected}
                   pinnedIds={pinnedIds}
                   pendingPinIds={pinsQuery.pendingIds}
                   onPin={handlePin}
@@ -545,8 +477,7 @@ export const SpaceDetailPage: React.FC = () => {
                   jumpToMessage={jumpToMessage}
                   onSendMessage={handleSendMessageToAi}
                   onSendGroupMessage={handleSendGroupMessage}
-                  isLoading={isAiProcessing}
-                  onStopGenerating={handleStopGenerating}
+                  isLoading={sendAiMessage.isPending}
                   onCitationClick={handleCitationClick}
                   selectedDocCount={selectedDocIdsForAi.length}
                   totalDocCount={

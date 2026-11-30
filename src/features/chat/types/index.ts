@@ -11,7 +11,24 @@ export interface Citation {
   quote?: string;
 }
 
+export type AiProgressStage =
+  | 'analyzing' | 'retrieving' | 'writing' | 'checking' | 'rewriting' | 'saving'
+  | 'completed' | 'failed';
+
+export interface AiProgressEvent {
+  requestId: string;
+  sequence: number;
+  stage: AiProgressStage;
+  question?: string;
+  fullName?: string;
+}
+
+export interface PendingAiChat extends AiProgressEvent {
+  expiresAt: number;
+}
+
 export interface Message {
+  requestId?: string;
   id: number;
   sender: 'user' | 'assistant';
   messageType?: MessageType;
@@ -22,18 +39,6 @@ export interface Message {
   timestamp: string | Date;
   citations?: Citation[];
   selectedDocumentIds?: number[];
-  streamStatus?: string;
-}
-
-export interface AiStreamEvent {
-  type: 'accepted' | 'status' | 'delta' | 'citations' | 'done' | 'error';
-  generationId: string;
-  sequence: number;
-  stage?: string;
-  text?: string;
-  citations?: Citation[];
-  status?: 'completed' | 'cancelled';
-  message?: Message;
 }
 
 export interface SpaceMemberResponse {

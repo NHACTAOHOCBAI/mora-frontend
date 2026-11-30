@@ -22,8 +22,8 @@ export const useSendSpaceChatMessage = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: SendSpaceChatPayload) => sendSpaceChatMessage(payload),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['chat-history', 'space', variables.spaceId] });
+    onSettled: (_, __, variables) => {
+      return queryClient.invalidateQueries({ queryKey: ['chat-history', 'space', variables.spaceId] });
     },
   });
 };

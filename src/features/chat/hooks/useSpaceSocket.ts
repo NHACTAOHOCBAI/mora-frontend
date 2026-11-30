@@ -1,21 +1,21 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Client } from '@stomp/stompjs';
-import type { AiStreamEvent, Message, TypingNotification } from '../types';
+import type { AiProgressEvent, Message, TypingNotification } from '../types';
 import { toast } from 'sonner';
 
 interface UseSpaceSocketProps {
   spaceId?: number;
   onStateChanged?: (historyChanged: boolean) => void;
+  onAiProgress?: (event: AiProgressEvent) => void;
   onMessageReceived?: (message: Message) => void;
   onTypingReceived?: (typingInfo: TypingNotification) => void;
-  onAiStreamEvent?: (event: AiStreamEvent) => void;
 }
 
 export const useSpaceSocket = ({
   spaceId,
   onMessageReceived,
+  onAiProgress,
   onTypingReceived,
-  onAiStreamEvent,
   onStateChanged,
 }: UseSpaceSocketProps) => {
   const [isConnected, setIsConnected] = useState(false);
@@ -26,9 +26,11 @@ export const useSpaceSocket = ({
   const onStateChangedRef = useRef(onStateChanged);
   useEffect(() => { onStateChangedRef.current = onStateChanged; }, [onStateChanged]);
 
+  const onAiProgressRef = useRef(onAiProgress);
+  useEffect(() => { onAiProgressRef.current = onAiProgress; }, [onAiProgress]);
+
   const onMessageReceivedRef = useRef(onMessageReceived);
   const onTypingReceivedRef = useRef(onTypingReceived);
-  const onAiStreamEventRef = useRef(onAiStreamEvent);
 
   useEffect(() => {
     onMessageReceivedRef.current = onMessageReceived;
@@ -37,7 +39,6 @@ export const useSpaceSocket = ({
   useEffect(() => {
     onTypingReceivedRef.current = onTypingReceived;
   }, [onTypingReceived]);
-  useEffect(() => { onAiStreamEventRef.current = onAiStreamEvent; }, [onAiStreamEvent]);
 
   useEffect(() => {
     if (!spaceId) return;
@@ -78,6 +79,7 @@ export const useSpaceSocket = ({
             const raw = JSON.parse(stompMessage.body);
             const msg: Message = {
               id: raw.id,
+              requestId: raw.requestId,
               sender: raw.sender,
               messageType: raw.messageType,
               text: raw.text,
@@ -94,11 +96,11 @@ export const useSpaceSocket = ({
           }
         });
 
-        client.subscribe(`/topic/spaces/${spaceId}/ai-stream`, (stompMessage) => {
+        client.subscribe("/topic/spaces/" + spaceId + "/ai-progress", (frame) => {
           try {
-            onAiStreamEventRef.current?.(JSON.parse(stompMessage.body) as AiStreamEvent);
-          } catch (e) {
-            console.error('[WebSocket] Failed to parse AI stream payload:', e);
+            onAiProgressRef.current?.(JSON.parse(frame.body) as AiProgressEvent);
+          } catch (error) {
+            console.error("[WebSocket] Invalid AI progress event", error);
           }
         });
 
