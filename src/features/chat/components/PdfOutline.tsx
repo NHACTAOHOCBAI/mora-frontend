@@ -1,8 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ChevronRight, X } from "lucide-react";
+import { ChevronRight, RotateCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getDocumentOutline, type DocumentOutlineItem } from "../services/document-api";
+import { getErrorMessage } from "@/lib/api-error";
+import { getDocumentOutline, refreshDocumentOutline, type DocumentOutlineItem } from "../services/document-api";
 
 type OutlineNode = DocumentOutlineItem & { id: number; children: OutlineNode[] };
 
@@ -79,31 +80,43 @@ export function PdfOutline({ documentId, activePage, onSelect, onClose, id }: {
   onClose: () => void;
   id: string;
 }) {
+  const queryClient = useQueryClient();
+  const queryKey = ["document-outline", documentId] as const;
   const outline = useQuery({
-    queryKey: ["document-outline", documentId],
+    queryKey,
     queryFn: () => getDocumentOutline(documentId),
     staleTime: 60_000,
     refetchInterval: (query) => query.state.data?.status === "PENDING" ? 2500 : false,
+  });
+  const refresh = useMutation({
+    mutationFn: () => refreshDocumentOutline(documentId),
+    onSuccess: async (result) => {
+      await queryClient.cancelQueries({ queryKey, exact: true });
+      queryClient.setQueryData(queryKey, result);
+    },
   });
   return (
     <nav id={id} aria-label="Mục lục PDF"
       className="absolute inset-y-0 left-0 z-10 flex w-[min(18rem,88%)] shrink-0 flex-col border-r border-border bg-card shadow-md md:relative md:w-56 md:shadow-none">
       <div className="flex shrink-0 items-center justify-between border-b border-border px-3 py-2">
         <span className="text-sm font-semibold">Mục lục</span>
-        <Button type="button" variant="ghost" size="icon" className="size-7" onClick={onClose} aria-label="Đóng mục lục">
-          <X className="size-4" />
-        </Button>
+        <div className="flex gap-1">
+          <Button type="button" variant="ghost" size="icon" className="size-7"
+            onClick={() => refresh.mutate()} disabled={refresh.isPending || outline.data?.status === "PENDING"}
+            title="Tải lại mục lục" aria-label="Tải lại mục lục">
+            <RotateCw className={refresh.isPending ? "size-4 animate-spin" : "size-4"} aria-hidden />
+          </Button>
+          <Button type="button" variant="ghost" size="icon" className="size-7" onClick={onClose} aria-label="Đóng mục lục">
+            <X className="size-4" />
+          </Button>
+        </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {(outline.isPending || outline.data?.status === "PENDING") && (
           <p role="status" className="p-2 text-xs text-muted-foreground">Đang tạo mục lục…</p>
         )}
-        {outline.isError && (
-          <div className="p-2 text-xs text-muted-foreground">
-            <p>Không thể tải mục lục.</p>
-            <Button type="button" variant="ghost" size="sm" onClick={() => void outline.refetch()}>Tải lại</Button>
-          </div>
-        )}
+        {refresh.isError && <p role="alert" className="p-2 text-xs text-muted-foreground">{getErrorMessage(refresh.error)}</p>}
+        {outline.isError && <p className="p-2 text-xs text-muted-foreground">Không thể tải mục lục.</p>}
         {outline.data?.status === "FAILED" && (
           <p className="p-2 text-xs text-muted-foreground">Không thể tạo mục lục cho tài liệu này.</p>
         )}

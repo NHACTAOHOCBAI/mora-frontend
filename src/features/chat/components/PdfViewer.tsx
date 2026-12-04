@@ -10,10 +10,12 @@ import {
   Maximize2,
   Shrink,
   ListTree,
+  FileText,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PdfOutline } from './PdfOutline';
+import { PdfSummary } from './PdfSummary';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
 import 'react-pdf/dist/Page/TextLayer.css';
 
@@ -29,8 +31,11 @@ interface PdfViewerProps {
 }
 
 export const PdfViewer: React.FC<PdfViewerProps> = ({ documentId, url, currentPage, onPageChange }) => {
-  const [outlineOpen, setOutlineOpen] = useState(false);
+  const [panel, setPanel] = useState<"outline" | "summary" | null>(null);
+  const outlineOpen = panel === "outline";
+  const summaryOpen = panel === "summary";
   const outlineId = useId();
+  const summaryId = useId();
   const [numPages, setNumPages] = useState<number | null>(null);
   const [activePage, setActivePage] = useState<number>(1);
   const [inputPage, setInputPage] = useState<string>('1');
@@ -201,6 +206,13 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ documentId, url, currentPa
   // Chiều rộng cơ sở của khung hiển thị
   const basePageWidth = containerWidth > 0 ? containerWidth : undefined;
 
+  const selectReferencedPage = (page: number) => {
+    if (numPages && page >= 1 && page <= numPages) {
+      handlePageChange(page);
+      if (!window.matchMedia("(min-width: 768px)").matches) setPanel(null);
+    }
+  };
+
   return (
     <div className="relative flex h-full min-h-0 flex-col overflow-hidden border-l border-border bg-card select-none">
       {/* Control Bar - Clean Modern PDF Toolbar */}
@@ -214,10 +226,22 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ documentId, url, currentPa
             className="h-7 gap-1 px-2 text-xs"
             aria-expanded={outlineOpen}
             aria-controls={outlineOpen ? outlineId : undefined}
-            onClick={() => setOutlineOpen((open) => !open)}
+            onClick={() => setPanel(outlineOpen ? null : "outline")}
           >
             <ListTree className="size-4" aria-hidden />
             Mục lục
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 gap-1 px-2 text-xs"
+            aria-expanded={summaryOpen}
+            aria-controls={summaryOpen ? summaryId : undefined}
+            onClick={() => setPanel(summaryOpen ? null : "summary")}
+          >
+            <FileText className="size-4" aria-hidden />
+            Tóm tắt
           </Button>
           <Button
             variant="ghost"
@@ -323,13 +347,16 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ documentId, url, currentPa
             id={outlineId}
             documentId={documentId}
             activePage={activePage}
-            onClose={() => setOutlineOpen(false)}
-            onSelect={(page) => {
-              if (numPages && page >= 1 && page <= numPages) {
-                handlePageChange(page);
-                if (!window.matchMedia("(min-width: 768px)").matches) setOutlineOpen(false);
-              }
-            }}
+            onClose={() => setPanel(null)}
+            onSelect={selectReferencedPage}
+          />
+        )}
+        {summaryOpen && (
+          <PdfSummary
+            id={summaryId}
+            documentId={documentId}
+            onClose={() => setPanel(null)}
+            onSelect={selectReferencedPage}
           />
         )}
       <div

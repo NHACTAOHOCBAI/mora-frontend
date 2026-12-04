@@ -31,6 +31,27 @@ export const getDocumentOutline = async (id: number): Promise<DocumentOutline> =
   return response.data.result;
 };
 
+export const refreshDocumentOutline = async (id: number): Promise<DocumentOutline> => {
+  const response = await apiClient.post<ApiResponse<DocumentOutline>>(`/documents/${id}/outline/refresh`);
+  return response.data.result;
+};
+
+export interface DocumentSummary {
+  status: "PENDING" | "READY" | "UNAVAILABLE" | "FAILED";
+  overview: string | null;
+  keyPoints: { text: string; pageNumbers: number[] }[];
+}
+
+export const getDocumentSummary = async (id: number): Promise<DocumentSummary> => {
+  const response = await apiClient.get<ApiResponse<DocumentSummary>>(`/documents/${id}/summary`);
+  return response.data.result;
+};
+
+export const refreshDocumentSummary = async (id: number): Promise<DocumentSummary> => {
+  const response = await apiClient.post<ApiResponse<DocumentSummary>>(`/documents/${id}/summary/refresh`);
+  return response.data.result;
+};
+
 export const uploadDocument = async (spaceId: number, file: File): Promise<DocumentResponse> => {
   const formData = new FormData();
   formData.append('spaceId', spaceId.toString());
