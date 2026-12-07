@@ -68,7 +68,7 @@ export const SpaceDetailPage: React.FC = () => {
 
   const [aiProgress, setAiProgress] = useState<Record<string, PendingAiChat>>({});
   const pendingAiRequest = useRef<string | null>(null);
-  const [spaceMessages, setSpaceMessages] = useState<Message[]>([]);
+  const [liveMessages, setLiveMessages] = useState<Message[]>([]);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(
     () => window.innerWidth < 768,
   );
@@ -110,16 +110,20 @@ export const SpaceDetailPage: React.FC = () => {
   const pinsQuery = useMessagePins(spaceId, !!space);
   const pins = pinsQuery.data ?? [];
   const pinnedIds = new Set(pins.map(pin => pin.message.id));
-  const handleStateChanged = useCallback((historyChanged: boolean) => {
+  const handleStateChanged = useCallback((event: "connected" | "pins-changed" | "history-cleared") => {
     void queryClient.invalidateQueries({ queryKey: ["message-pins", spaceId] });
-    if (historyChanged) {
-      setSpaceMessages([]);
+    if (event === "pins-changed") return;
+    setLiveMessages([]);
+    const queryKey = ["chat-history", "space", spaceId];
+    if (event === "history-cleared") {
+      void queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<Message[]>(queryKey, []);
       const ownRequestId = pendingAiRequest.current;
       setAiProgress((previous) => Object.fromEntries(Object.entries(previous).filter(([id, event]) =>
         id === ownRequestId || event.stage === "completed" || event.stage === "failed",
       )));
-      void queryClient.invalidateQueries({ queryKey: ["chat-history", "space", spaceId] });
     }
+    void queryClient.invalidateQueries({ queryKey });
   }, [queryClient, spaceId]);
   const { togglePin } = pinsQuery;
   const handlePin = useCallback((messageId: number, pinned: boolean) => {
@@ -134,7 +138,8 @@ export const SpaceDetailPage: React.FC = () => {
   const sendGroupMessageMutation = useSendGroupMessage();
   const sendAiMessage = useSendSpaceChatMessage();
   // Chat History hooks (Initial load without 3s polling)
-  const { data: spaceHistoryData } = useSpaceChatHistory(spaceId, { enabled: validSpaceId });
+  const historyQuery = useSpaceChatHistory(spaceId, { enabled: validSpaceId });
+  const spaceMessages = mergeMessages(liveMessages, historyQuery.data ?? []);
 
   // Clear History mutation
   const clearSpaceHistoryMutation = useClearSpaceChatHistory();
@@ -158,7 +163,7 @@ export const SpaceDetailPage: React.FC = () => {
 
   // Real-time WebSocket handlers
   const handleSocketMessageReceived = useCallback((message: Message) => {
-    setSpaceMessages((previous) => mergeMessages(previous, [message]));
+    setLiveMessages((previous) => mergeMessages(previous, [message]));
     if (message.requestId && message.messageType === "AI_RESPONSE") {
       recordAiProgress({ requestId: message.requestId, sequence: Number.MAX_SAFE_INTEGER, stage: "completed" });
     }
@@ -235,19 +240,10 @@ export const SpaceDetailPage: React.FC = () => {
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSpaceMessages([]);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLiveMessages([]);
     setAiProgress({});
     pendingAiRequest.current = null;
   }, [spaceId]);
-
-  useEffect(() => {
-    if (spaceHistoryData) {
-      // A socket message can arrive while a history request is in flight.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setSpaceMessages((previous) => mergeMessages(previous, spaceHistoryData));
-    }
-  }, [spaceHistoryData]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -329,7 +325,7 @@ export const SpaceDetailPage: React.FC = () => {
   // Xác nhận xóa lịch sử cuộc trò chuyện
   const handleClearHistoryConfirm = async () => {
     await clearSpaceHistoryMutation.mutateAsync(spaceId);
-    setSpaceMessages([]);
+    setLiveMessages([]);
     toast.success("Đã xóa sạch lịch sử cuộc trò chuyện!");
   };
 
@@ -468,6 +464,9 @@ export const SpaceDetailPage: React.FC = () => {
                 </div>
                 <ChatContainer
                   messages={spaceMessages}
+                  isHistoryLoading={historyQuery.isPending}
+                  hasHistoryError={historyQuery.isError}
+                  onRetryHistory={() => { void historyQuery.refetch(); }}
                   pendingAiChats={Object.values(aiProgress).filter(({ stage }) => stage !== "completed" && stage !== "failed")}
                   aiProgressAvailable={isConnected}
                   pinnedIds={pinnedIds}
