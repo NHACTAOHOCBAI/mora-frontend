@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { CircleHelp, LogOut, ShieldCheck, User, Undo2, Sparkles } from 'lucide-react';
+import { CircleHelp, Folder, LogOut, ShieldCheck, User, Undo2, Sparkles } from 'lucide-react';
 import { useDashboard } from '@/features/chat/hooks/useSpace';
 import { useEntitlement } from '@/features/billing/hooks/useEntitlement';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -68,6 +68,10 @@ export const UserMenu: React.FC = () => {
         <DropdownMenuSeparator className="my-1 bg-border" />
         {entitlement.data && <><button type="button" onClick={() => navigate('/plans')} className="mx-1 mb-1 block w-[calc(100%-0.5rem)] rounded-md px-2 py-1.5 text-left text-xs leading-5 text-foreground transition-colors hover:bg-muted"><span className="block font-semibold">Gói hiện tại: {entitlement.data.planName}</span><span>Còn {100 - tokenPercent}% hạn mức AI</span></button><DropdownMenuSeparator className="my-1 bg-border" /></>}
         <DropdownMenuGroup className="space-y-0.5">
+          <DropdownMenuItem onClick={() => navigate('/app')} className="cursor-pointer font-medium">
+            <Folder className="mr-2 h-4 w-4" />
+            <span>Không gian học tập</span>
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={() => navigate('/profile')} className="cursor-pointer font-medium"><User className="mr-2 h-4 w-4" /><span>Thông tin cá nhân</span></DropdownMenuItem>
           <DropdownMenuItem onClick={() => navigate('/plans')} className="cursor-pointer font-medium"><Sparkles className="mr-2 h-4 w-4" /><span>Gói & sử dụng</span></DropdownMenuItem>
           <DropdownMenuItem onClick={() => navigate('/help')} className="cursor-pointer font-medium"><CircleHelp className="mr-2 h-4 w-4" /><span>Trợ giúp</span></DropdownMenuItem>
