@@ -13,7 +13,3 @@ export const toAlias = (name?: string | null) => {
   return value.split(/\s+/).slice(-2)
     .map(part => Array.from(part)[0]).join("").toLocaleUpperCase("vi");
 };
-
-/** Format ngày giờ đầy đủ theo locale vi-VN */
-export const formatDateTime = (iso: string) =>
-  new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" }).format(new Date(iso));
