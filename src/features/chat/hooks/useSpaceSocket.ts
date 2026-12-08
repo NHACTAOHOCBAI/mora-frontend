@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 
 interface UseSpaceSocketProps {
   spaceId?: number;
-  onStateChanged?: (historyChanged: boolean) => void;
+  onStateChanged?: (event: "connected" | "pins-changed" | "history-cleared") => void;
   onAiProgress?: (event: AiProgressEvent) => void;
   onMessageReceived?: (message: Message) => void;
   onTypingReceived?: (typingInfo: TypingNotification) => void;
@@ -66,12 +66,11 @@ export const useSpaceSocket = ({
         client.subscribe(`/topic/spaces/${spaceId}/pins`, (frame) => {
           try {
             const event = JSON.parse(frame.body);
-            onStateChangedRef.current?.(event.historyCleared === true);
+            onStateChangedRef.current?.(event.historyCleared === true ? "history-cleared" : "pins-changed");
           } catch (error) {
             console.error("[WebSocket] Invalid pin event", error);
           }
         });
-        onStateChangedRef.current?.(true);
 
         // 1. Subscribe channel nhận tin nhắn
         client.subscribe(`/topic/spaces/${spaceId}/messages`, (stompMessage) => {
@@ -113,6 +112,7 @@ export const useSpaceSocket = ({
             console.error('[WebSocket] Failed to parse typing payload:', e);
           }
         });
+        onStateChangedRef.current?.("connected");
       },
       onDisconnect: () => {
         setIsConnected(false);

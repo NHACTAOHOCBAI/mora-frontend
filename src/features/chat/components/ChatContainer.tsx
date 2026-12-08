@@ -361,6 +361,9 @@ const MemoizedMessageItem = React.memo(
 
 interface ChatContainerProps {
   messages: Message[];
+  isHistoryLoading: boolean;
+  hasHistoryError: boolean;
+  onRetryHistory: () => void;
   pinnedIds?: ReadonlySet<number>;
   pendingPinIds?: ReadonlySet<number>;
   onPin?: (messageId: number, pinned: boolean) => void;
@@ -389,6 +392,9 @@ interface ChatContainerProps {
 
 export const ChatContainer: React.FC<ChatContainerProps> = ({
   messages,
+  isHistoryLoading,
+  hasHistoryError,
+  onRetryHistory,
   pinnedIds,
   pendingPinIds,
   onPin,
@@ -671,9 +677,16 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
       <div ref={messagesRef} onScroll={handleMessagesScroll} className="flex-1 overflow-y-auto p-4 md:px-8 md:py-10 flex flex-col w-full">
         {messages.length === 0 && pendingAiChats.length === 0 ? (
           <div className="flex-1 flex items-center justify-center text-center">
-            <p className="text-sm text-muted-foreground">
-              Bắt đầu cuộc trò chuyện của bạn.
-            </p>
+            {hasHistoryError ? (
+              <div className="space-y-2">
+                <p className="text-sm text-muted-foreground">Không thể tải lịch sử trò chuyện.</p>
+                <Button variant="outline" size="sm" onClick={onRetryHistory}>Thử lại</Button>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground" role="status">
+                {isHistoryLoading ? "Đang tải lịch sử trò chuyện…" : "Bắt đầu cuộc trò chuyện của bạn."}
+              </p>
+            )}
           </div>
         ) : (
           messages.map((message, index) => {
