@@ -118,7 +118,7 @@ export function DashboardPage() {
         </section>
       ) : dashboard.data && (dashboard.data.recentSpaces.length > 0 || dashboard.data.processingDocuments.length > 0 || dashboard.data.pendingMemberInvitations.length > 0) ? (
         <section aria-label="Tiếp tục học">
-          <div className={`grid gap-4 ${hasAttention ? "lg:grid-cols-[minmax(0,1.65fr)_minmax(19rem,1fr)]" : ""}`}>
+          <div className={`grid min-w-0 grid-cols-1 gap-4 ${hasAttention ? "lg:grid-cols-[minmax(0,1.65fr)_minmax(19rem,1fr)]" : ""}`}>
             {dashboard.data.recentSpaces.length > 0 && (
               <div className="overflow-hidden rounded-2xl border border-border bg-card">
                 {dashboard.data.recentSpaces.slice(0, 1).map((space) => (
@@ -175,7 +175,7 @@ export function DashboardPage() {
                   ))}
                   {dashboard.data.pendingMemberInvitations.map((invitation) => {
                     const isResponding = respondInvitation.isPending && respondInvitation.variables?.id === invitation.id;
-                    return <div key={invitation.id} className="rounded-xl border border-border/70 bg-muted/30 p-3"><p className="truncate text-sm font-medium">{invitation.spaceName}</p><p className="mt-1 text-xs text-muted-foreground">Mời bởi {invitation.inviterName}</p><div className="mt-3 flex gap-2"><Button size="sm" disabled={isResponding} onClick={() => respondToInvitation(invitation.id, "accept")}>{isResponding ? "Đang xử lý..." : "Chấp nhận"}</Button><Button size="sm" variant="outline" disabled={isResponding} onClick={() => respondToInvitation(invitation.id, "decline")}>Từ chối</Button></div></div>;
+                    return <div key={invitation.id} className="rounded-xl border border-border/70 bg-muted/30 p-3"><p className="wrap-anywhere text-sm font-medium">{invitation.spaceName}</p><p className="mt-1 text-xs text-muted-foreground">Mời bởi {invitation.inviterName}</p><div className="mt-3 flex flex-wrap gap-2"><Button size="sm" disabled={isResponding} onClick={() => respondToInvitation(invitation.id, "accept")}>{isResponding ? "Đang xử lý..." : "Chấp nhận"}</Button><Button size="sm" variant="outline" disabled={isResponding} onClick={() => respondToInvitation(invitation.id, "decline")}>Từ chối</Button></div></div>;
                   })}
                 </div>
               </aside>
@@ -185,7 +185,7 @@ export function DashboardPage() {
       ) : null}
       <section className="space-y-4" aria-label="Không gian của bạn">
         <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
+          <div className="relative min-w-0 flex-1">
             <Search className="absolute left-3 top-3 size-4 text-muted-foreground pointer-events-none" />
             <Input
               type="search"

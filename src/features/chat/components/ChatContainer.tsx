@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/tooltip";
 import {
   Popover,
+  PopoverClose,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
@@ -323,15 +324,13 @@ const MemoizedMessageItem = React.memo(
                               {quotesText}
                             </blockquote>
                           )}
-                          <Button
-                            type="button"
-                            size="sm"
-                            className="mt-3 w-full"
+                          <PopoverClose
+                            render={<Button type="button" size="sm" className="mt-3 w-full" />}
                             onClick={() => onCitationClick(citation.pageNumber, docId)}
                           >
                             <FileText className="size-3.5" />
                             Mở trang trong PDF
-                          </Button>
+                          </PopoverClose>
                         </PopoverContent>
                       </Popover>
                     );
@@ -605,7 +604,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
 
   const handleMessagesScroll = useCallback(() => {
     const container = messagesRef.current;
-    if (!container) return;
+    if (!container?.clientHeight) return;
     followLatestRef.current = container.scrollHeight - container.scrollTop - container.clientHeight < 80;
   }, []);
 
@@ -614,7 +613,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
     if (scrollFrameRef.current !== null) cancelAnimationFrame(scrollFrameRef.current);
     scrollFrameRef.current = requestAnimationFrame(() => {
       const container = messagesRef.current;
-      if (container && followLatestRef.current) container.scrollTop = container.scrollHeight;
+      if (container?.clientHeight && followLatestRef.current) container.scrollTop = container.scrollHeight;
       scrollFrameRef.current = null;
     });
   }, [messages.length, pendingAiChats.length]);
@@ -674,7 +673,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
   return (
     <div className="flex flex-col flex-1 min-h-0 text-foreground">
       {/* Messages List */}
-      <div ref={messagesRef} onScroll={handleMessagesScroll} className="flex-1 overflow-y-auto p-4 md:px-8 md:py-10 flex flex-col w-full">
+      <div ref={messagesRef} onScroll={handleMessagesScroll} className="min-h-0 min-w-0 flex-1 overflow-y-auto p-3 @xl:px-8 @xl:py-10 flex flex-col w-full">
         {messages.length === 0 && pendingAiChats.length === 0 ? (
           <div className="flex-1 flex items-center justify-center text-center">
             {hasHistoryError ? (
@@ -769,7 +768,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
 
       </div>
 
-      <div className="shrink-0 px-3 pb-3 pt-2 md:px-8 md:pb-5 w-full">
+      <div className="w-full shrink-0 px-3 pb-3 pt-2 @xl:px-8 @xl:pb-5 [@media(max-height:400px)]:py-1">
         {typingUsers.length > 0 && (
           <p className="text-xs text-muted-foreground mb-2" role="status">
             {typingUsers.join(", ")} đang soạn tin nhắn...
@@ -870,7 +869,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
                   : "Nhắn tin trao đổi với nhóm..."
               }
               rows={2}
-              className="min-h-12 max-h-40 resize-none border-0 bg-transparent px-2.5 py-0 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
+              className="min-h-12 max-h-40 resize-none [@media(max-height:400px)]:min-h-8 [@media(max-height:400px)]:max-h-20 border-0 bg-transparent px-2.5 py-0 text-base shadow-none sm:text-sm focus-visible:ring-0 dark:bg-transparent"
             />
             <Button
               type="button"

@@ -82,7 +82,11 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ documentId, url, currentPa
       isProgrammaticScrollRef.current = true;
       if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
 
-      pageElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const container = containerRef.current;
+      container.scrollTo({
+        top: container.scrollTop + pageElement.getBoundingClientRect().top - container.getBoundingClientRect().top,
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      });
 
       setActivePage(targetPage);
       setInputPage(targetPage.toString());
@@ -106,15 +110,18 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ documentId, url, currentPa
 
   const onDocumentLoadSuccess = ({ numPages }: { numPages: number }) => {
     setNumPages(numPages);
-    const initialPage = currentPage && currentPage > 0 ? currentPage : 1;
+    const initialPage = Math.min(Math.max(currentPage, 1), numPages);
     setActivePage(initialPage);
     setInputPage(initialPage.toString());
-
-    // Cuộn đến trang ban đầu sau khi tải xong
-    setTimeout(() => {
-      scrollToPage(initialPage);
-    }, 150);
   };
+
+  useEffect(() => {
+    if (!numPages || !containerWidth) return;
+    const frame = requestAnimationFrame(() => {
+      scrollToPage(Math.min(Math.max(lastReportedPageRef.current, 1), numPages));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [containerWidth, numPages, scrollToPage]);
 
   // Thiết lập IntersectionObserver để tự động phát hiện trang đang nằm trong tầm nhìn
   useEffect(() => {
@@ -155,9 +162,12 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ documentId, url, currentPa
 
     return () => {
       observer.disconnect();
-      if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
     };
   }, [numPages, activePage, onPageChange]);
+
+  useEffect(() => () => {
+    if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
+  }, []);
 
   const handlePageChange = (newPage: number) => {
     if (numPages && newPage >= 1 && newPage <= numPages) {
@@ -214,9 +224,9 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ documentId, url, currentPa
   };
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col overflow-hidden border-l border-border bg-card select-none">
+    <div className="@container/pdf relative flex h-full min-h-0 flex-col overflow-hidden border-l border-border bg-card select-none">
       {/* Control Bar - Clean Modern PDF Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-y-1 px-3 py-1.5 bg-card border-b border-border text-foreground shrink-0 shadow-2xs z-10">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-2 sm:px-3 py-1.5 bg-card border-b border-border text-foreground shrink-0 shadow-2xs z-10">
         {/* Điều hướng trang */}
         <div className="flex items-center gap-1">
           <Button
@@ -361,7 +371,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ documentId, url, currentPa
         )}
       <div
         ref={containerRef}
-        className="flex min-h-0 flex-1 flex-col items-center divide-y divide-border/50 overflow-x-auto overflow-y-auto bg-background p-0 scroll-smooth [&_.react-pdf__Page]:!max-w-none [&_.react-pdf__Page__canvas]:!max-w-none [&_.react-pdf__Page__canvas]:!mx-auto"
+        className="flex min-h-0 min-w-0 flex-1 flex-col divide-y divide-border/50 overflow-x-auto overflow-y-auto bg-background p-0 scroll-smooth [&_.react-pdf__Page]:!max-w-none [&_.react-pdf__Page__canvas]:!max-w-none [&_.react-pdf__Page__canvas]:!mx-auto"
       >
         <Document
           file={url}
@@ -375,7 +385,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ documentId, url, currentPa
             </div>
           }
           error={
-            <div className="max-w-sm text-center mt-24 p-6 bg-card border border-destructive/30 rounded-xl shadow-sm">
+            <div className="mx-auto max-w-sm text-center mt-24 p-6 bg-card border border-destructive/30 rounded-xl shadow-sm">
               <p className="text-sm font-semibold text-destructive">Không thể hiển thị tài liệu PDF</p>
               <p className="text-xs text-muted-foreground mt-1">
                 Vui lòng kiểm tra lại đường dẫn tài liệu hoặc thử tải lại trang.
@@ -395,7 +405,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ documentId, url, currentPa
                   ref={(el) => {
                     pageRefs.current[pageNum] = el;
                   }}
-                  className="w-full min-w-fit flex justify-center bg-white"
+                  className="flex min-w-full w-max justify-center bg-white"
                 >
                   <Page
                     pageNumber={pageNum}

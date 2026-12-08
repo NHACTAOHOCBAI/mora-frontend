@@ -60,14 +60,14 @@ export const JoinSpacePage = () => {
         {preview && (
           <>
             <div className="space-y-3 rounded-xl border bg-muted/30 p-4">
-              <h2 className="break-words type-card-title">{preview.spaceName}</h2>
-              {preview.spaceDescription && <p className="break-words type-body-relaxed text-muted-foreground">{preview.spaceDescription}</p>}
+              <h2 className="wrap-anywhere type-card-title">{preview.spaceName}</h2>
+              {preview.spaceDescription && <p className="wrap-anywhere type-body-relaxed text-muted-foreground">{preview.spaceDescription}</p>}
               <div className="flex flex-wrap gap-4 type-meta text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5"><Users className="size-3.5" />{preview.memberCount} thành viên</span>
                 <span className="inline-flex items-center gap-1.5"><FileText className="size-3.5" />{preview.documentCount} tài liệu</span>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs">
-                <span className="min-w-0 break-words text-muted-foreground">Người mời: {preview.inviterName || "Chủ nhóm"}</span>
+                <span className="min-w-0 wrap-anywhere text-muted-foreground">Người mời: {preview.inviterName || "Chủ nhóm"}</span>
                 <MemberRoleBadge role={preview.role} />
               </div>
             </div>

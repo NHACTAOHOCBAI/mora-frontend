@@ -111,7 +111,7 @@ export function StudySetPanel({
           Chưa có bộ ôn tập. Chọn PDF đã xử lý để bắt đầu.
         </div>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-3 @xl:grid-cols-2">
           {sets.map((s) => (
             <div key={s.id} className="border bg-card rounded-xl p-4 space-y-3">
               <div>
@@ -175,7 +175,7 @@ export function StudySetPanel({
             </div>
             <div>
               <p className="text-sm font-medium mb-2">Số flashcard</p>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {[5, 10, 15].map((n) => (
                   <Button
                     key={n}
@@ -265,7 +265,7 @@ function StudySession({
           Tất cả bộ học
         </Button>
         <h2 className="type-page-title break-words">{set.title}</h2>
-        <div className="flex gap-2" aria-label="Hình thức ôn tập">
+        <div className="flex flex-wrap gap-2" aria-label="Hình thức ôn tập">
           <Button
             variant={tab === "cards" ? "default" : "outline"}
             aria-pressed={tab === "cards"}
@@ -311,7 +311,7 @@ function StudySession({
                 type="button"
                 aria-label={flipped ? "Xem câu hỏi" : "Lật thẻ xem đáp án"}
                 aria-pressed={flipped}
-                className="w-full min-h-80 rounded-3xl border border-border bg-card p-6 md:p-10 text-center flex flex-col items-center justify-center gap-9 hover:bg-muted/10 focus-visible:outline-2 focus-visible:outline-ring"
+                className="w-full min-h-56 rounded-3xl border border-border bg-card p-4 @xl:min-h-80 @xl:p-10 text-center flex flex-col items-center justify-center gap-9 hover:bg-muted/10 focus-visible:outline-2 focus-visible:outline-ring"
                 onClick={() => setFlipped(!flipped)}
               >
                 <span className="text-xl md:text-2xl whitespace-pre-wrap break-words w-full">
@@ -321,7 +321,7 @@ function StudySession({
                   Nhấn để lật thẻ
                 </span>
               </button>
-              <div className="flex justify-between items-center gap-2 -mt-2">
+              <div className="flex flex-wrap justify-between items-center gap-2 -mt-2">
                 <Button
                   variant="outline"
                   disabled={i === 0}

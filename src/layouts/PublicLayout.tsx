@@ -1,3 +1,6 @@
+import type { ReactElement } from "react";
+import { useIsDesktop } from "@/hooks/use-mobile";
+import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AppHeader } from "@/components/shared/AppHeader";
 import { Button } from "@/components/ui/button";
@@ -5,7 +8,7 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import { authPath } from "@/features/auth/utils/auth-redirect";
 import { SiteFooter } from "@/components/shared/SiteFooter";
 import { getErrorMessage } from "@/lib/api-error";
-import { ShieldCheck } from "lucide-react";
+import { Menu, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
 const localAdmin = import.meta.env.DEV &&
@@ -22,6 +25,7 @@ export const PublicLayout = () => {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { user, token, login, isLoggingIn } = useAuth();
+  const isDesktop = useIsDesktop();
   const isLanding = pathname === "/";
   const loginAsLocalAdmin = async () => {
     if (!localAdmin) return;
@@ -32,39 +36,75 @@ export const PublicLayout = () => {
       toast.error(getErrorMessage(error));
     }
   };
-  const actions = isLanding && !user ? (
+  const renderActions = (mobile = false) => {
+    const button = (element: ReactElement) => mobile ? <SheetClose render={element} /> : element;
+    return isLanding && !user ? (
+      <>
+        {button(<Button size="sm" variant="ghost" render={<Link to="/login?redirect=%2Fapp" />}>Đăng nhập</Button>)}
+        {button(localAdmin ? (
+          <Button
+            size="sm"
+            variant="outline"
+            aria-label="Đăng nhập với tư cách admin"
+            disabled={Boolean(token) || isLoggingIn}
+            onClick={() => { void loginAsLocalAdmin(); }}
+          >
+            <ShieldCheck aria-hidden="true" />
+            {isLoggingIn ? "Đang đăng nhập…" : "Admin"}
+          </Button>
+        ) : (
+          <Button
+            size="sm"
+            variant="outline"
+            render={<Link to={authPath("/login", "/admin")} aria-label="Đăng nhập với tư cách admin" />}
+          >
+            <ShieldCheck aria-hidden="true" />
+            Admin
+          </Button>
+        ))}
+        {!mobile && <Button size="sm" render={<Link to="/register?redirect=%2Fapp" />}>Đăng ký miễn phí</Button>}
+      </>
+    ) : undefined;
+  };
+
+  const sections = [
+    ["features", "Tính năng"],
+    ["use-cases", "Tình huống học"],
+    ["how-it-works", "Cách hoạt động"],
+    ["faq", "Câu hỏi"],
+  ];
+  const navigation = isLanding && (
+    <nav aria-label="Điều hướng giới thiệu" className="flex items-center gap-6 text-sm text-muted-foreground">
+      {sections.map(([id, label]) => <a key={id} href={`#${id}`} className="whitespace-nowrap hover:text-foreground">{label}</a>)}
+    </nav>
+  );
+  const mobileActions = isLanding && !isDesktop && (
     <>
-      <Button size="sm" variant="ghost" render={<Link to="/login?redirect=%2Fapp" />}>Đăng nhập</Button>
-      {localAdmin ? (
-        <Button
-          size="sm"
-          variant="outline"
-          aria-label="Đăng nhập với tư cách admin"
-          disabled={Boolean(token) || isLoggingIn}
-          onClick={() => { void loginAsLocalAdmin(); }}
-        >
-          <ShieldCheck aria-hidden="true" />
-          {isLoggingIn ? "Đang đăng nhập…" : "Admin"}
-        </Button>
-      ) : (
-        <Button
-          size="sm"
-          variant="outline"
-          render={<Link to={authPath("/login", "/admin")} aria-label="Đăng nhập với tư cách admin" />}
-        >
-          <ShieldCheck aria-hidden="true" />
-          Admin
-        </Button>
-      )}
-      <Button size="sm" render={<Link to="/register?redirect=%2Fapp" />}>Đăng ký miễn phí</Button>
+      {!user && <Button size="sm" render={<Link to="/register?redirect=%2Fapp" />}>Đăng ký<span className="hidden sm:inline">miễn phí</span></Button>}
+      <Sheet>
+        <SheetTrigger render={<Button variant="ghost" size="icon" aria-label="Mở menu giới thiệu" />}>
+          <Menu aria-hidden="true" />
+        </SheetTrigger>
+        <SheetContent className="overflow-y-auto p-4">
+          <SheetTitle className="pr-8">Khám phá Mora</SheetTitle>
+          <nav aria-label="Điều hướng giới thiệu" className="grid gap-1">
+            {sections.map(([id, label]) => (
+              <SheetClose key={id} render={<a href={`#${id}`} className="rounded-lg px-3 py-3 hover:bg-muted" />}>
+                {label}
+              </SheetClose>
+            ))}
+          </nav>
+          {!user && <div className="grid gap-2 border-t pt-4">{renderActions(true)}</div>}
+        </SheetContent>
+      </Sheet>
     </>
-  ) : undefined;
-  const navigation = isLanding ? <nav aria-label="Điều hướng giới thiệu" className="flex h-full items-center gap-4 overflow-x-auto text-sm text-muted-foreground sm:gap-6"><a href="#features" className="whitespace-nowrap hover:text-foreground">Tính năng</a><a href="#use-cases" className="whitespace-nowrap hover:text-foreground">Tình huống học</a><a href="#how-it-works" className="whitespace-nowrap hover:text-foreground">Cách hoạt động</a><a href="#faq" className="whitespace-nowrap hover:text-foreground">Câu hỏi</a></nav> : undefined;
+  );
+
   return (
-  <div className="flex min-h-screen flex-col bg-background text-foreground transition-colors duration-200">
-    <AppHeader navigation={navigation} actions={actions} />
-    <main className="relative flex flex-1 flex-col"><Outlet /></main>
-    <SiteFooter />
-  </div>
+    <div className="flex min-h-dvh flex-col bg-background text-foreground transition-colors duration-200">
+      <AppHeader navigation={navigation} actions={renderActions()} mobileActions={mobileActions} />
+      <main className="relative flex min-w-0 flex-1 flex-col"><Outlet /></main>
+      <SiteFooter />
+    </div>
   );
 };

@@ -152,9 +152,9 @@ export const ProfilePage: React.FC = () => {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3 lg:gap-8">
         {/* Cột trái: Ảnh đại diện & Thông tin chung */}
-        <div className="md:col-span-1 flex flex-col items-center space-y-6">
+        <div className="lg:col-span-1 flex flex-col items-center space-y-6">
           <div className="w-full bg-card border border-border/80 rounded-xl p-6 flex flex-col items-center text-center">
             <div className="relative group cursor-pointer" onClick={handleAvatarClick}>
               <div className="w-32 h-32 rounded-full overflow-hidden border-2 border-primary/20 group-hover:border-primary transition-all duration-300 relative flex items-center justify-center bg-muted">
@@ -196,15 +196,15 @@ export const ProfilePage: React.FC = () => {
             </div>
 
             <div className="w-full border-t border-border mt-6 pt-4 text-left space-y-3 text-sm">
-              <div className="flex justify-between items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-muted-foreground shrink-0">Email:</span>
-                <span className="font-medium text-foreground truncate" title={user.email}>{user.email}</span>
+                <span className="font-medium text-foreground wrap-anywhere" title={user.email}>{user.email}</span>
               </div>
-              <div className="flex justify-between items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-muted-foreground shrink-0">Vai trò:</span>
                 <span className="font-semibold text-primary">{user.role === 'ROLE_ADMIN' ? 'Quản trị viên' : 'Học viên'}</span>
               </div>
-              <div className="flex justify-between items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-muted-foreground shrink-0">Ngày tham gia:</span>
                 <span className="font-medium text-foreground">
                   {new Date(user.createdAt).toLocaleDateString("vi-VN")}
@@ -215,7 +215,7 @@ export const ProfilePage: React.FC = () => {
         </div>
 
         {/* Cột phải: Cấu hình thông tin & đổi mật khẩu */}
-        <div className="md:col-span-2 space-y-6">
+        <div className="lg:col-span-2 space-y-6">
           {/* Card 1: Cập nhật họ tên */}
           <BorderedCard
             title="Thông tin cơ bản"

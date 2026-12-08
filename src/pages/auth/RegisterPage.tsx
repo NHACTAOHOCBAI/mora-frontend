@@ -79,7 +79,7 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="relative flex-1 flex items-center justify-center p-6 overflow-hidden">
+    <div className="relative flex-1 flex items-center justify-center overflow-hidden px-4 py-6 sm:p-6">
       <DotPattern
         width={24}
         height={24}
@@ -91,7 +91,7 @@ export const RegisterPage: React.FC = () => {
       />
 
       {/* Main Content */}
-      <Card className="relative z-10 overflow-hidden w-full max-w-md p-8 border border-border bg-card/90 rounded-2xl">
+      <Card className="relative z-10 overflow-hidden w-full min-w-0 max-w-md border p-5 sm:p-8 border-border bg-card/90 rounded-2xl">
         <BorderBeam size={300} duration={8} />
         <div className="space-y-2 text-center">
           <h1 className="type-page-title">
@@ -102,7 +102,7 @@ export const RegisterPage: React.FC = () => {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 mt-6">
+        <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4 [&_input:not([type=checkbox])]:text-base sm:[&_input:not([type=checkbox])]:text-sm">
           <div className="space-y-1.5">
             <label className="type-form-label text-muted-foreground">
               Họ và tên

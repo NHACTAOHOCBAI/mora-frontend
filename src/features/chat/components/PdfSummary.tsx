@@ -29,7 +29,7 @@ export function PdfSummary({ documentId, onSelect, onClose, id }: {
 
   return (
     <aside id={id} aria-label="Tóm tắt PDF"
-      className="absolute inset-y-0 left-0 z-10 flex w-[min(22rem,88%)] shrink-0 flex-col border-r border-border bg-card shadow-md md:relative md:w-64 md:shadow-none">
+      className="absolute inset-y-0 left-0 z-10 flex w-[min(22rem,88%)] shrink-0 flex-col border-r border-border bg-card shadow-md @2xl/pdf:relative @2xl/pdf:w-64 @2xl/pdf:shadow-none">
       <div className="flex shrink-0 items-center justify-between border-b border-border px-3 py-2">
         <span className="text-sm font-semibold">Tóm tắt</span>
         <div className="flex gap-1">

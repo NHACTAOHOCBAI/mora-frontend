@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -47,6 +47,34 @@ export function CreateSpaceDialog({
 }: CreateSpaceDialogProps) {
   const create = useCreateSpace();
   const entitlement = useEntitlement(open);
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const content = contentRef.current;
+    if (!open || !viewport || !content) return;
+
+    const syncViewport = () => {
+      const keyboardVisible = viewport.scale === 1 &&
+        document.documentElement.clientHeight - viewport.height > 100;
+
+      if (keyboardVisible) {
+        content.style.setProperty("--create-space-center", `${viewport.offsetTop + viewport.height / 2}px`);
+        content.style.setProperty("--create-space-height", `${viewport.height}px`);
+      } else {
+        content.style.removeProperty("--create-space-center");
+        content.style.removeProperty("--create-space-height");
+      }
+    };
+    syncViewport();
+    viewport.addEventListener("resize", syncViewport);
+    viewport.addEventListener("scroll", syncViewport);
+    return () => {
+      viewport.removeEventListener("resize", syncViewport);
+      viewport.removeEventListener("scroll", syncViewport);
+    };
+  }, [open]);
+
   const nameRef = useRef<HTMLInputElement | null>(null);
   const form = useForm<CreateValues>({
     resolver: zodResolver(createSchema),
@@ -75,7 +103,8 @@ export function CreateSpaceDialog({
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogContent
-        className="sm:max-w-md rounded-2xl max-h-[85dvh] overflow-y-auto"
+        ref={contentRef}
+        className="top-[var(--create-space-center,50%)] max-h-[calc(var(--create-space-height,100dvh)-1rem)] overflow-y-auto overscroll-contain rounded-2xl sm:max-h-[min(85dvh,calc(var(--create-space-height,100dvh)-1rem))] sm:max-w-md [&_input]:text-base [&_textarea]:text-base sm:[&_input]:text-sm sm:[&_textarea]:text-sm"
         initialFocus={nameRef}
         finalFocus={returnFocus}
       >

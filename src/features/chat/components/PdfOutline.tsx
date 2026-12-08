@@ -97,7 +97,7 @@ export function PdfOutline({ documentId, activePage, onSelect, onClose, id }: {
   });
   return (
     <nav id={id} aria-label="Mục lục PDF"
-      className="absolute inset-y-0 left-0 z-10 flex w-[min(18rem,88%)] shrink-0 flex-col border-r border-border bg-card shadow-md md:relative md:w-56 md:shadow-none">
+      className="absolute inset-y-0 left-0 z-10 flex w-[min(18rem,88%)] shrink-0 flex-col border-r border-border bg-card shadow-md @2xl/pdf:relative @2xl/pdf:w-56 @2xl/pdf:shadow-none">
       <div className="flex shrink-0 items-center justify-between border-b border-border px-3 py-2">
         <span className="text-sm font-semibold">Mục lục</span>
         <div className="flex gap-1">

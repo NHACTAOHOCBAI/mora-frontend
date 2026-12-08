@@ -1,3 +1,4 @@
+import { useResponsiveSidebar } from "@/hooks/use-mobile";
 import { ErrorView } from "@/components/shared/ErrorView";
 import { workspaceError } from "./workspace-error";
 import { LockKeyhole, FileQuestion, WifiOff } from "lucide-react";
@@ -75,9 +76,7 @@ export const SpaceDetailPage: React.FC = () => {
   const socketTraceReceipts = useRef(new Set<string>());
   const attemptedTraceReceipts = useRef(new Set<string>());
   const [liveMessages, setLiveMessages] = useState<Message[]>([]);
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(
-    () => window.innerWidth < 768,
-  );
+  const { isSidebarCollapsed, setIsSidebarCollapsed } = useResponsiveSidebar();
   const [searchParams, setSearchParams] = useSearchParams();
   const isStudyOpen = searchParams.get("view") === "study";
   const setIsStudyOpen = (open: boolean) => setSearchParams(open ? { view: "study" } : {});
@@ -399,9 +398,9 @@ export const SpaceDetailPage: React.FC = () => {
   const isOwner = space?.currentUserRole === "OWNER";
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] min-h-0 flex-col overflow-hidden bg-background text-foreground transition-colors duration-200">
+    <div className="flex flex-1 min-h-0 flex-col overflow-hidden bg-background text-foreground transition-colors duration-200">
       <div className="flex shrink-0 flex-wrap items-center gap-x-3 border-b border-border bg-card px-3 md:flex-nowrap md:px-6">
-        <div className="flex h-14 min-w-0 flex-1 items-center gap-2">
+        <div className="flex h-14 min-w-0 flex-1 items-center gap-2 [@media(max-height:400px)]:h-10">
             <Button
               variant="ghost"
               size="icon"
@@ -419,7 +418,7 @@ export const SpaceDetailPage: React.FC = () => {
               <h1 className="inline font-semibold" title={space?.name || "Đang tải..."}>{space?.name || "Đang tải..."}</h1>
             </div>
         </div>
-        <nav aria-label="Không gian học" className="order-3 flex h-11 w-full gap-1 md:order-none md:w-auto">
+        <nav aria-label="Không gian học" className="order-3 flex h-11 w-full gap-1 overflow-x-auto md:order-none md:w-auto">
             <button
               type="button"
               onClick={() => setIsStudyOpen(false)}
@@ -467,11 +466,11 @@ export const SpaceDetailPage: React.FC = () => {
           currentUserId={currentUser?.id}
         />
 
-        <div className="flex-1 flex min-w-0 min-h-0 overflow-hidden bg-muted/50 p-3 md:p-5 gap-5">
+        <div className="flex-1 flex min-w-0 min-h-0 overflow-hidden bg-muted/50 p-2 sm:p-3 lg:p-5 gap-3 xl:gap-5">
           <section
-            className={`flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden rounded-2xl border border-border bg-card max-w-[1200px] mx-auto ${selectedDocument || (traceOpen && !isStudyOpen) ? "hidden lg:flex" : ""}`}
+            className={`flex-1 min-w-0 min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card max-w-[1200px] mx-auto @container ${selectedDocument || (traceOpen && !isStudyOpen) ? "hidden lg:flex" : "flex"}`}
           >
-            {isStudyOpen && space ? (
+            {isStudyOpen && space && (
               <StudySetPanel
                 spaceId={spaceId}
                 documents={space.documents || []}
@@ -479,65 +478,64 @@ export const SpaceDetailPage: React.FC = () => {
                   handleCitationClick(page, documentId)
                 }
               />
-            ) : (
-              <>
-                <div role="toolbar" aria-label="Công cụ hội thoại" className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-3 md:px-5">
-                  <div className="flex items-center gap-1">
-                    <Button ref={pinButtonRef} variant="ghost" size="sm" aria-label="Tin đã ghim" onClick={() => setPinsOpen(true)}>
-                      <Pin className="size-3.5" />
-                      Đã ghim
-                      {pinsQuery.isSuccess && <span className="text-xs text-muted-foreground">{pins.length}</span>}
-                    </Button>
-                    <Popconfirm
-                      title="Xóa lịch sử hội thoại?"
-                      description="Toàn bộ tin nhắn, câu hỏi đáp và tin đã ghim trong Space này sẽ bị xóa vĩnh viễn."
-                      confirmLabel="Xóa lịch sử"
-                      pending={clearSpaceHistoryMutation.isPending}
-                      onConfirm={handleClearHistoryConfirm}
-                      trigger={<Button variant="ghost" size="icon" aria-label="Xóa lịch sử hội thoại" disabled={(!isOwner && currentUser?.role !== "ROLE_ADMIN") || spaceMessages.length === 0}><Trash2 className="size-4" /></Button>}
-                    />
-                  </div>
-                  <Button variant="ghost" size="sm" aria-expanded={traceOpen} onClick={() =>
-                    traceOpen ? setTracePanel(null) : openTrace(pendingAiRequest.current)}>
-                    <Workflow className="size-4" /> Luồng AI
-                  </Button>
-                </div>
-                <ChatContainer
-                  messages={spaceMessages}
-                  isHistoryLoading={historyQuery.isPending}
-                  hasHistoryError={historyQuery.isError}
-                  onRetryHistory={() => { void historyQuery.refetch(); }}
-                  pendingAiChats={Object.values(aiProgress).filter(({ stage }) => stage !== "completed" && stage !== "failed")}
-                  aiProgressAvailable={isConnected}
-                  pinnedIds={pinnedIds}
-                  pendingPinIds={pinsQuery.pendingIds}
-                  onPin={handlePin}
-                  pinsAvailable={pinsQuery.isSuccess}
-                  jumpToMessage={jumpToMessage}
-                  onSendMessage={handleSendMessageToAi}
-                  onSendGroupMessage={handleSendGroupMessage}
-                  isLoading={sendAiMessage.isPending}
-                  onCitationClick={handleCitationClick}
-                  selectedDocCount={selectedDocIdsForAi.length}
-                  totalDocCount={
-                    space?.documents?.filter(
-                      (d: DocumentResponse) => d.status === "READY",
-                    ).length || 0
-                  }
-                  currentUserId={currentUser?.id}
-                  typingUsers={typingUserNames}
-                  onTyping={sendTyping}
-                  documents={space?.documents || []}
-                  selectedDocumentIds={selectedDocIdsForAi}
-                  onToggleDocument={handleToggleDocForAi}
-                  onToggleAllDocuments={handleToggleAllDocsForAi}
-                  membersCount={space?.memberCount || 1}
-                  onOpenTrace={openTrace}
-                  traceAdmin={currentUser?.role === "ROLE_ADMIN"}
-                  ownPendingTrace={ownTrace?.spaceId === spaceId ? ownTrace.id : null}
-                />
-              </>
             )}
+            <div className={isStudyOpen ? "hidden" : "flex min-h-0 flex-1 flex-col"}>
+              <div role="toolbar" aria-label="Công cụ hội thoại" className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-2 @xl:px-5 [@media(max-height:400px)]:h-9">
+                <div className="flex items-center gap-1">
+                  <Button ref={pinButtonRef} variant="ghost" size="sm" aria-label="Tin đã ghim" onClick={() => setPinsOpen(true)}>
+                    <Pin className="size-3.5" />
+                    Đã ghim
+                    {pinsQuery.isSuccess && <span className="text-xs text-muted-foreground">{pins.length}</span>}
+                  </Button>
+                  <Popconfirm
+                    title="Xóa lịch sử hội thoại?"
+                    description="Toàn bộ tin nhắn, câu hỏi đáp và tin đã ghim trong Space này sẽ bị xóa vĩnh viễn."
+                    confirmLabel="Xóa lịch sử"
+                    pending={clearSpaceHistoryMutation.isPending}
+                    onConfirm={handleClearHistoryConfirm}
+                    trigger={<Button variant="ghost" size="icon" aria-label="Xóa lịch sử hội thoại" disabled={(!isOwner && currentUser?.role !== "ROLE_ADMIN") || spaceMessages.length === 0}><Trash2 className="size-4" /></Button>}
+                  />
+                </div>
+                <Button variant="ghost" size="sm" aria-expanded={traceOpen} onClick={() =>
+                  traceOpen ? setTracePanel(null) : openTrace(pendingAiRequest.current)}>
+                  <Workflow className="size-4" /> Luồng AI
+                </Button>
+              </div>
+              <ChatContainer
+                messages={spaceMessages}
+                isHistoryLoading={historyQuery.isPending}
+                hasHistoryError={historyQuery.isError}
+                onRetryHistory={() => { void historyQuery.refetch(); }}
+                pendingAiChats={Object.values(aiProgress).filter(({ stage }) => stage !== "completed" && stage !== "failed")}
+                aiProgressAvailable={isConnected}
+                pinnedIds={pinnedIds}
+                pendingPinIds={pinsQuery.pendingIds}
+                onPin={handlePin}
+                pinsAvailable={pinsQuery.isSuccess}
+                jumpToMessage={jumpToMessage}
+                onSendMessage={handleSendMessageToAi}
+                onSendGroupMessage={handleSendGroupMessage}
+                isLoading={sendAiMessage.isPending}
+                onCitationClick={handleCitationClick}
+                selectedDocCount={selectedDocIdsForAi.length}
+                totalDocCount={
+                  space?.documents?.filter(
+                    (d: DocumentResponse) => d.status === "READY",
+                  ).length || 0
+                }
+                currentUserId={currentUser?.id}
+                typingUsers={typingUserNames}
+                onTyping={sendTyping}
+                documents={space?.documents || []}
+                selectedDocumentIds={selectedDocIdsForAi}
+                onToggleDocument={handleToggleDocForAi}
+                onToggleAllDocuments={handleToggleAllDocsForAi}
+                membersCount={space?.memberCount || 1}
+                onOpenTrace={openTrace}
+                traceAdmin={currentUser?.role === "ROLE_ADMIN"}
+                ownPendingTrace={ownTrace?.spaceId === spaceId ? ownTrace.id : null}
+              />
+            </div>
           </section>
 
           {traceOpen && !isStudyOpen && !selectedDocument && (
@@ -548,13 +546,13 @@ export const SpaceDetailPage: React.FC = () => {
           {selectedDocument && (
             <section className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden rounded-2xl border border-border bg-card">
               <div className="flex items-center justify-between gap-3 p-3 border-b border-border">
-                <span className="text-sm truncate">
+                <span className="min-w-0 truncate text-sm">
                   {selectedDocument.name}
                 </span>
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label="Đóng tài liệu"
+                  aria-label="Đóng PDF và quay lại"
                   onClick={() => setSelectedDocument(null)}
                 >
                   <X className="size-4" />

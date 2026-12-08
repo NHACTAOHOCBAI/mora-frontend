@@ -28,8 +28,8 @@ export function SpaceViewFrame({
   return (
     <div className={cn("flex-1 min-h-0", scrollable && "overflow-y-auto")}>
       <div className={cn(
-        "mx-auto w-full max-w-5xl p-5 md:p-10",
-        scrollable ? "space-y-6" : "flex h-full min-h-0 flex-col gap-6",
+        "mx-auto w-full min-w-0 max-w-5xl p-3 sm:p-5 @3xl:p-10",
+        scrollable ? "space-y-6" : "flex h-full min-h-0 flex-col gap-3 @3xl:gap-6",
         className,
       )}>
         <header className="flex flex-wrap items-center justify-between gap-4">
