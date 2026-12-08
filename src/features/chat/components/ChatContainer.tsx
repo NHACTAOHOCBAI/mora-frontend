@@ -97,6 +97,7 @@ const MemoizedMessageItem = React.memo(
           "group/message flex items-end gap-2",
           isAI ? "max-w-full md:max-w-3xl" : "max-w-[88%]",
           isSelf && !isAI ? "ml-auto justify-end" : "mr-auto",
+          onPin && message.id > 0 && (isSelf && !isAI ? "pl-8" : "pr-8"),
         )}
       >
         {(!isSelf || isAI) && <div className="w-8 shrink-0" aria-hidden="true" />}
@@ -189,7 +190,7 @@ const MemoizedMessageItem = React.memo(
               onPointerCancel={() => {
                 touchStart.current = null;
               }}
-              className={`px-3 py-2 rounded-2xl text-xs leading-5 border select-text relative group max-w-full break-words focus-visible:outline-2 focus-visible:outline-ring ${
+              className={`px-3 py-2 rounded-2xl text-xs leading-5 border select-text relative group max-w-full wrap-anywhere focus-visible:outline-2 focus-visible:outline-ring ${
                 isAI
                   ? "bg-card border-border text-foreground shadow-xs hover:border-primary/30 transition-colors"
                   : isAiQuery
@@ -310,7 +311,7 @@ const MemoizedMessageItem = React.memo(
 
                     return (
                       <Popover key={idx}>
-                        <PopoverTrigger className="flex h-7 max-w-[260px] items-center gap-1 rounded-lg border border-border bg-card px-2.5 text-xs font-semibold transition-all duration-200 hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-ring">
+                        <PopoverTrigger className="flex h-7 min-w-0 max-w-[min(100%,260px)] items-center gap-1 rounded-lg border border-border bg-card px-2.5 text-xs font-semibold transition-all duration-200 hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-ring">
                           <MapPin className="w-2.5 h-2.5 shrink-0 text-primary" />
                           <span className="truncate">{docDisplayName}</span>
                         </PopoverTrigger>
@@ -673,7 +674,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
   return (
     <div className="flex flex-col flex-1 min-h-0 text-foreground">
       {/* Messages List */}
-      <div ref={messagesRef} onScroll={handleMessagesScroll} className="min-h-0 min-w-0 flex-1 overflow-y-auto p-3 @xl:px-8 @xl:py-10 flex flex-col w-full">
+      <div ref={messagesRef} onScroll={handleMessagesScroll} className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-3 @xl:px-8 @xl:py-10 flex flex-col w-full">
         {messages.length === 0 && pendingAiChats.length === 0 ? (
           <div className="flex-1 flex items-center justify-center text-center">
             {hasHistoryError ? (
