@@ -2,14 +2,12 @@ import { Button } from '@/components/ui/button';
 import { DisclosureCard } from '@/components/ui/disclosure-card';
 import type { AiSettingsChange, AiSettingsHistoryEntry, PageResponse } from '@/features/admin/services/admin-api';
 
-const groups = { CHAT: 'Chat', BENCHMARK: 'Benchmark', PRICING: 'Giá' } as const;
+const groups = { CHAT: 'Chat', PRICING: 'Giá' } as const;
 const labels: Record<string, string> = {
   apiKey: 'OpenAI API key',
   chatModel: 'Model trả lời',
   parserModel: 'Model phân tích PDF',
   embeddingModel: 'Model embedding',
-  benchmarkJudgeModel: 'Model chấm điểm',
-  benchmarkJudgeEmbeddingModel: 'Model embedding',
   vndPerUsd: 'Tỷ giá VND / USD',
   pricingVersion: 'Phiên bản giá',
 };

@@ -25,11 +25,10 @@ export function AdminAiSettingsPage() {
   });
   const [form, setForm] = useState<AdminAiSettingsUpdate | null>(null);
   const [apiKey, setApiKey] = useState('');
-  const [benchmarkApiKey, setBenchmarkApiKey] = useState('');
   const [saving, setSaving] = useState(false);
   const [validating, setValidating] = useState(false);
   const [validation, setValidation] = useState<AiSettingsValidation | null>(null);
-  useEffect(() => { if (query.data) setForm({ chatModel: query.data.chatModel, parserModel: query.data.parserModel, embeddingModel: query.data.embeddingModel, benchmarkJudgeModel: query.data.benchmarkJudgeModel, benchmarkJudgeEmbeddingModel: query.data.benchmarkJudgeEmbeddingModel, vndPerUsd: query.data.vndPerUsd, pricingVersion: query.data.pricingVersion, modelPrices: query.data.modelPrices }); }, [query.data]);
+  useEffect(() => { if (query.data) setForm({ chatModel: query.data.chatModel, parserModel: query.data.parserModel, embeddingModel: query.data.embeddingModel, vndPerUsd: query.data.vndPerUsd, pricingVersion: query.data.pricingVersion, modelPrices: query.data.modelPrices }); }, [query.data]);
   if (query.isLoading || !form) return <div className="p-6 text-sm text-muted-foreground">Đang tải cấu hình AI...</div>;
   const currentSettings = query.data;
   const setPrice = (model: string, field: keyof AiModelPrice, value: number) => setForm(current => current ? { ...current, modelPrices: { ...current.modelPrices, [model]: { ...current.modelPrices[model], [field]: value } } } : current);
@@ -39,9 +38,8 @@ export function AdminAiSettingsPage() {
   const save = async () => {
     setSaving(true);
     try {
-      const saved = await adminApi.updateAiSettings({ ...form, apiKey: apiKey || undefined, benchmarkApiKey: benchmarkApiKey || undefined });
+      const saved = await adminApi.updateAiSettings({ ...form, apiKey: apiKey || undefined });
       setApiKey('');
-      setBenchmarkApiKey('');
       queryClient.setQueryData(['adminAiSettings'], saved);
       setHistoryPage(0);
       void queryClient.invalidateQueries({ queryKey: historyQueryKey });
@@ -88,36 +86,20 @@ export function AdminAiSettingsPage() {
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0 space-y-5">
-          <div className="grid items-start gap-5 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Chat</CardTitle>
-                <CardDescription>Hỏi đáp, xử lý PDF và tính năng ôn tập.</CardDescription>
-              </CardHeader>
-              <CardContent className="grid gap-4">
-                <Field label="OpenAI API key" type="password" value={apiKey} onChange={setApiKey}
-                  placeholder={currentSettings?.apiKeyConfigured ? 'Để trống để giữ key hiện tại' : 'Nhập API key cho Chat'} />
-                {currentSettings?.apiKeyConfigured && <p className="-mt-2 text-xs text-muted-foreground">Đã cấu hình · {currentSettings.keyFingerprint ?? '—'}</p>}
-                <Field label="Model trả lời" value={form.chatModel} onChange={value => setForm({ ...form, chatModel: value })} />
-                <Field label="Model phân tích PDF" value={form.parserModel} onChange={value => setForm({ ...form, parserModel: value })} />
-                <Field label="Model embedding" value={form.embeddingModel} onChange={value => setForm({ ...form, embeddingModel: value })} />
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Benchmark</CardTitle>
-                <CardDescription>Chấm và đánh giá kết quả benchmark.</CardDescription>
-              </CardHeader>
-              <CardContent className="grid gap-4">
-                <Field label="OpenAI API key" type="password" value={benchmarkApiKey} onChange={setBenchmarkApiKey}
-                  placeholder={currentSettings?.benchmarkApiKeyConfigured ? 'Để trống để giữ key hiện tại' : 'Nhập API key cho Benchmark'} />
-                {currentSettings?.benchmarkApiKeyConfigured && <p className="-mt-2 text-xs text-muted-foreground">Đã cấu hình · {currentSettings.benchmarkKeyFingerprint ?? '—'}</p>}
-                <Field label="Model chấm điểm" value={form.benchmarkJudgeModel} onChange={value => setForm({ ...form, benchmarkJudgeModel: value })} />
-                <Field label="Model embedding" value={form.benchmarkJudgeEmbeddingModel} onChange={value => setForm({ ...form, benchmarkJudgeEmbeddingModel: value })} />
-              </CardContent>
-            </Card>
-          </div>
+          <Card>
+            <CardHeader>
+              <CardTitle>Chat</CardTitle>
+              <CardDescription>Hỏi đáp, xử lý PDF và tính năng ôn tập.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+              <Field label="OpenAI API key" type="password" value={apiKey} onChange={setApiKey}
+                placeholder={currentSettings?.apiKeyConfigured ? 'Để trống để giữ key hiện tại' : 'Nhập API key cho Chat'} />
+              {currentSettings?.apiKeyConfigured && <p className="-mt-2 text-xs text-muted-foreground">Đã cấu hình · {currentSettings.keyFingerprint ?? '—'}</p>}
+              <Field label="Model trả lời" value={form.chatModel} onChange={value => setForm({ ...form, chatModel: value })} />
+              <Field label="Model phân tích PDF" value={form.parserModel} onChange={value => setForm({ ...form, parserModel: value })} />
+              <Field label="Model embedding" value={form.embeddingModel} onChange={value => setForm({ ...form, embeddingModel: value })} />
+            </CardContent>
+          </Card>
 
           <Card>
             <CardHeader><CardTitle>Tỷ giá và phiên bản giá</CardTitle></CardHeader>

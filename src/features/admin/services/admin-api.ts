@@ -36,11 +36,11 @@ export interface AdminAiUsageBreakdown extends AdminAiTokenCounts { key: string;
 export interface AdminAiUsage extends AdminAiTokenCounts { totalCostVnd: number; requestCount: number; trackingStartedAt?: string; daily: Array<{ date: string; totalTokens: number; costVnd: number; requestCount: number }>; byOperation: AdminAiUsageBreakdown[]; byModel: AdminAiUsageBreakdown[]; }
 export interface AdminDashboard { rangeDays: number; totalUsers: number; totalSpaces: number; totalDocuments: number; documentsNeedingAttention: number; activity: Array<{ date: string; users: number; spaces: number; documents: number }>; documentStatusCounts: Record<DocumentStatus, number>; failedDocuments: AdminDocumentSummary[]; recentSpaces: AdminSpaceSummary[]; aiUsage: AdminAiUsage; }
 export interface AiModelPrice { inputPerMillionUsd: number; cachedInputPerMillionUsd: number; outputPerMillionUsd: number; }
-export interface AdminAiSettings { apiKeyConfigured: boolean; keyFingerprint?: string; benchmarkApiKeyConfigured: boolean; benchmarkKeyFingerprint?: string; chatModel: string; parserModel: string; embeddingModel: string; benchmarkJudgeModel: string; benchmarkJudgeEmbeddingModel: string; vndPerUsd: number; pricingVersion: string; modelPrices: Record<string, AiModelPrice>; updatedAt?: string; }
-export interface AdminAiSettingsUpdate extends Omit<AdminAiSettings, 'apiKeyConfigured' | 'keyFingerprint' | 'benchmarkApiKeyConfigured' | 'benchmarkKeyFingerprint' | 'updatedAt'> { apiKey?: string; benchmarkApiKey?: string; }
+export interface AdminAiSettings { apiKeyConfigured: boolean; keyFingerprint?: string; chatModel: string; parserModel: string; embeddingModel: string; vndPerUsd: number; pricingVersion: string; modelPrices: Record<string, AiModelPrice>; updatedAt?: string; }
+export interface AdminAiSettingsUpdate extends Omit<AdminAiSettings, 'apiKeyConfigured' | 'keyFingerprint' | 'updatedAt'> { apiKey?: string; }
 export interface AiSettingsValidation { valid: boolean; checks: Array<{ name: string; valid: boolean; message: string }>; }
 export interface AiSettingsChange {
-  group: 'CHAT' | 'BENCHMARK' | 'PRICING';
+  group: 'CHAT' | 'PRICING';
   field: string;
   model: string | null;
   before: string | null;

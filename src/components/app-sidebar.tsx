@@ -10,12 +10,11 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import { LayoutDashboardIcon, UsersIcon, FolderIcon, FileTextIcon, FlaskConical, House, Settings } from "lucide-react"
+import { LayoutDashboardIcon, UsersIcon, FolderIcon, FileTextIcon, House, Settings } from "lucide-react"
 
 const data = {
   navGroups: [
     { label: "Hệ thống", items: [{ title: "Tổng quan", url: "/admin", icon: <LayoutDashboardIcon /> }] },
-    { label: "Đánh giá AI", items: [{ title: "Benchmark RAG", url: "/admin/benchmarks", icon: <FlaskConical /> }] },
     { label: "Quản lý", items: [
       { title: "Quản lý thành viên", url: "/admin/users", icon: <UsersIcon /> },
       { title: "Không gian", url: "/admin/spaces", icon: <FolderIcon /> },

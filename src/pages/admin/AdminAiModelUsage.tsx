@@ -126,10 +126,7 @@ export function ConfiguredModels() {
               ['Embedding', settings.embeddingModel],
             ]} />
             <div className="border-t pt-4">
-              <ModelRoles title="Benchmark" keyConfigured={settings.benchmarkApiKeyConfigured} roles={[
-                ['Judge', settings.benchmarkJudgeModel],
-                ['Embedding judge', settings.benchmarkJudgeEmbeddingModel],
-              ]} />
+
             </div>
           </>
         )}
