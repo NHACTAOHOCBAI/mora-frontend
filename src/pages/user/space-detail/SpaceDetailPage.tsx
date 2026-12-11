@@ -14,7 +14,6 @@ import {
   X,
   Settings,
   Pin,
-  Workflow,
 } from "lucide-react";
 import { useSpaceDetail } from "@/features/chat/hooks/useSpace";
 import {
@@ -31,8 +30,6 @@ import { useMessagePins } from "@/features/chat/hooks/useMessagePins";
 import { PinnedMessagesPanel } from "@/features/chat/components/PinnedMessagesPanel";
 import { ChatContainer } from "@/features/chat/components/ChatContainer";
 import { PdfViewer } from "@/features/chat/components/PdfViewer";
-import { AiTracePanel } from "@/features/chat/components/ai-trace/AiTracePanel";
-import { confirmTraceReceipt } from "@/features/chat/services/ai-trace-api";
 import { StudySetPanel } from "@/features/study/components/StudySetPanel";
 import type {
   Message,
@@ -72,9 +69,6 @@ export const SpaceDetailPage: React.FC = () => {
 
   const [aiProgress, setAiProgress] = useState<Record<string, PendingAiChat>>({});
   const pendingAiRequest = useRef<string | null>(null);
-  const [ownTrace, setOwnTrace] = useState<{ spaceId: number; id: string } | null>(null);
-  const socketTraceReceipts = useRef(new Set<string>());
-  const attemptedTraceReceipts = useRef(new Set<string>());
   const [liveMessages, setLiveMessages] = useState<Message[]>([]);
   const { isSidebarCollapsed, setIsSidebarCollapsed } = useResponsiveSidebar();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -89,13 +83,6 @@ export const SpaceDetailPage: React.FC = () => {
     useState<DocumentResponse | null>(null);
   const [retryError, setRetryError] = useState<unknown>(null);
   const [citationPage, setCitationPage] = useState<number>(1);
-  const [tracePanel, setTracePanel] = useState<{ spaceId: number; requestId: string | null } | null>(null);
-  const traceOpen = tracePanel?.spaceId === spaceId;
-  const openTrace = (requestId: string | null) => {
-    setSelectedDocument(null);
-    setTracePanel({ spaceId, requestId });
-  };
-
   // Queries & Mutations
   const {
     data: space,
@@ -176,7 +163,6 @@ export const SpaceDetailPage: React.FC = () => {
   const handleSocketMessageReceived = useCallback((message: Message) => {
     setLiveMessages((previous) => mergeMessages(previous, [message]));
     if (message.requestId && message.messageType === "AI_RESPONSE") {
-      socketTraceReceipts.current.add(message.requestId);
       recordAiProgress({ requestId: message.requestId, sequence: Number.MAX_SAFE_INTEGER, stage: "completed" });
     }
   }, [recordAiProgress]);
@@ -258,26 +244,6 @@ export const SpaceDetailPage: React.FC = () => {
   }, [spaceId]);
 
   useEffect(() => {
-    if (!currentUser?.id) return;
-    const ownRequests = new Set(spaceMessages.filter(message =>
-      message.userId === currentUser.id && message.messageType === "AI_QUERY"
-    ).map(message => message.requestId));
-    const ownReplies = spaceMessages.filter(message => message.requestId
-      && message.messageType === "AI_RESPONSE"
-      && ownRequests.has(message.requestId));
-    for (const reply of ownReplies.slice(-50)) {
-      const id = reply.requestId!;
-      const receiptKey = `${currentUser.id}:${spaceId}:${id}`;
-      if (attemptedTraceReceipts.current.has(receiptKey)) continue;
-      attemptedTraceReceipts.current.add(receiptKey);
-      const via = socketTraceReceipts.current.has(id) ? "websocket" : "history";
-      void confirmTraceReceipt(spaceId, id, via).then(() =>
-        queryClient.invalidateQueries({ queryKey: ["ai-traces", spaceId, id] })
-      ).catch(() => undefined);
-    }
-  }, [currentUser?.id, queryClient, spaceId, spaceMessages]);
-
-  useEffect(() => {
     const timer = window.setInterval(() => {
       setAiProgress((previous) => {
         const now = Date.now();
@@ -332,8 +298,6 @@ export const SpaceDetailPage: React.FC = () => {
     if (!text.trim() || pendingAiRequest.current) return;
 
     const requestId = crypto.randomUUID();
-    setOwnTrace({ spaceId, id: requestId });
-    if (traceOpen) setTracePanel({ spaceId, requestId });
     pendingAiRequest.current = requestId;
     recordAiProgress({ requestId, sequence: 0, stage: "analyzing", question: text, fullName: currentUser?.fullName });
     let terminalStage: "completed" | "failed" = "completed";
@@ -370,7 +334,6 @@ export const SpaceDetailPage: React.FC = () => {
         (d: DocumentResponse) => d.id === documentId,
       );
       if (doc) {
-        setTracePanel(null);
         setSelectedDocument(doc);
       }
     }
@@ -468,7 +431,7 @@ export const SpaceDetailPage: React.FC = () => {
 
         <div className="flex-1 flex min-w-0 min-h-0 overflow-hidden bg-muted/50 p-2 sm:p-3 lg:p-5 gap-3 xl:gap-5">
           <section
-            className={`flex-1 min-w-0 min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card max-w-[1200px] mx-auto @container ${selectedDocument || (traceOpen && !isStudyOpen) ? "hidden lg:flex" : "flex"}`}
+            className={`flex-1 min-w-0 min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card max-w-[1200px] mx-auto @container ${selectedDocument ? "hidden lg:flex" : "flex"}`}
           >
             {isStudyOpen && space && (
               <StudySetPanel
@@ -496,10 +459,6 @@ export const SpaceDetailPage: React.FC = () => {
                     trigger={<Button variant="ghost" size="icon" aria-label="Xóa lịch sử hội thoại" disabled={(!isOwner && currentUser?.role !== "ROLE_ADMIN") || spaceMessages.length === 0}><Trash2 className="size-4" /></Button>}
                   />
                 </div>
-                <Button variant="ghost" size="sm" aria-expanded={traceOpen} onClick={() =>
-                  traceOpen ? setTracePanel(null) : openTrace(pendingAiRequest.current)}>
-                  <Workflow className="size-4" /> Luồng AI
-                </Button>
               </div>
               <ChatContainer
                 messages={spaceMessages}
@@ -531,17 +490,9 @@ export const SpaceDetailPage: React.FC = () => {
                 onToggleDocument={handleToggleDocForAi}
                 onToggleAllDocuments={handleToggleAllDocsForAi}
                 membersCount={space?.memberCount || 1}
-                onOpenTrace={openTrace}
-                traceAdmin={currentUser?.role === "ROLE_ADMIN"}
-                ownPendingTrace={ownTrace?.spaceId === spaceId ? ownTrace.id : null}
               />
             </div>
           </section>
-
-          {traceOpen && !isStudyOpen && !selectedDocument && (
-            <AiTracePanel spaceId={spaceId} requestId={tracePanel.requestId} onRequest={openTrace}
-              onClose={() => setTracePanel(null)} />
-          )}
 
           {selectedDocument && (
             <section className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden rounded-2xl border border-border bg-card">

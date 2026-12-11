@@ -385,9 +385,6 @@ interface ChatContainerProps {
   selectedDocumentIds?: number[];
   onToggleDocument?: (id: number) => void;
   onToggleAllDocuments?: () => void;
-  onOpenTrace?: (requestId: string) => void;
-  traceAdmin?: boolean;
-  ownPendingTrace?: string | null;
 }
 
 export const ChatContainer: React.FC<ChatContainerProps> = ({
@@ -416,9 +413,6 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
   selectedDocumentIds = [],
   onToggleDocument,
   onToggleAllDocuments,
-  onOpenTrace,
-  traceAdmin,
-  ownPendingTrace,
 }) => {
   const [inputValue, setInputValue] = useState("");
   const [mode, setMode] = useState<"ai" | "group">("ai");
@@ -657,9 +651,6 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
       : handleSendToGroup();
   const aiSendPending = isLoading && (mode === "ai" || isAiTriggerMessage(inputValue));
   const persistedRequests = new Set(messages.map((message) => message.requestId));
-  const ownTraceRequests = new Set(messages.filter(message =>
-    message.sender === "user" && currentUserId != null && message.userId === currentUserId
-  ).map(message => message.requestId));
   const progressLabels = {
     analyzing: "Đang phân tích câu hỏi…",
     retrieving: "Đang tìm trong tài liệu…",
@@ -730,10 +721,6 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
                   onCitationClick={onCitationClick}
                   handleCopyText={handleCopyText}
                 />
-                {isAI && message.requestId && onOpenTrace && (traceAdmin || ownTraceRequests.has(message.requestId)) && (
-                  <Button type="button" variant="ghost" size="sm" className="ml-9 mt-1 text-xs text-muted-foreground"
-                    onClick={() => onOpenTrace(message.requestId!)}>Xem luồng AI</Button>
-                )}
               </div>
             );
           })
@@ -760,10 +747,6 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
               handleCopyText={handleCopyText}
               pendingStatus={aiProgressAvailable ? progressLabels[stage] : "Đang chờ câu trả lời…"}
             />
-            {onOpenTrace && (traceAdmin || ownPendingTrace === requestId) && (
-              <Button type="button" variant="ghost" size="sm" className="ml-9 text-xs text-muted-foreground"
-                onClick={() => onOpenTrace(requestId)}>Xem luồng AI</Button>
-            )}
           </div>
         ))}
 
