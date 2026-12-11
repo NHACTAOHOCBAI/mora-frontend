@@ -131,6 +131,7 @@ export function SpaceSettingsPage() {
         <div className="flex flex-1 min-w-0 min-h-0 overflow-hidden bg-muted/50 p-2 sm:p-3 lg:p-5 gap-3 xl:gap-5">
           <section className={`flex-1 min-w-0 min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card max-w-[1200px] mx-auto @container ${selectedDocument ? "hidden lg:flex" : "flex"}`}>
             <SpaceViewFrame
+              className="max-w-none @3xl:p-6"
               headingLevel="h1"
               title="Cài đặt không gian học tập"
               description="Quản lý thông tin, thành viên và quyền truy cập tại một nơi."

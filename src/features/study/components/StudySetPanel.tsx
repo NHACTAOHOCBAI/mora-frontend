@@ -84,6 +84,7 @@ export function StudySetPanel({
     );
   return (
     <SpaceViewFrame
+      className="max-w-none @3xl:p-6"
       title="Ôn tập tài liệu"
       description="Flashcard và quiz dùng chung trong không gian học tập."
       icon={Brain}
