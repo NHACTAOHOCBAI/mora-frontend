@@ -5,13 +5,18 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { useAdminAiSettings } from '@/features/admin/hooks/useAdminOperations';
 import { adminApi, type AdminAiSettingsUpdate, type AiModelPrice, type AiSettingsValidation } from '@/features/admin/services/admin-api';
 import { getErrorMessage } from '@/lib/api-error';
 import { AiSettingsHistory } from './AiSettingsHistory';
 
-type PriceRows = Record<string, AiModelPrice>;
+const modelFields = [
+  ['chatModel', 'Model trả lời'],
+  ['parserModel', 'Model phân tích PDF'],
+  ['embeddingModel', 'Model embedding'],
+] as const;
 const emptyPrice: AiModelPrice = { inputPerMillionUsd: 0, cachedInputPerMillionUsd: 0, outputPerMillionUsd: 0 };
 const historyQueryKey = ['adminAiSettingsHistory'];
 
@@ -33,9 +38,33 @@ export function AdminAiSettingsPage() {
   if (query.isLoading || !form) return <div className="p-6 text-sm text-muted-foreground">Đang tải cấu hình AI...</div>;
   const currentSettings = query.data;
   const setPrice = (model: string, field: keyof AiModelPrice, value: number) => setForm(current => current ? { ...current, modelPrices: { ...current.modelPrices, [model]: { ...current.modelPrices[model], [field]: value } } } : current);
-  const removePrice = (model: string) => setForm(current => { if (!current) return current; const prices = { ...current.modelPrices }; delete prices[model]; return { ...current, modelPrices: prices }; });
-  const addPrice = () => { const name = `new-model-${Object.keys(form.modelPrices).length + 1}`; setForm({ ...form, modelPrices: { ...form.modelPrices, [name]: emptyPrice } }); };
-  const renamePrice = (oldName: string, name: string) => setForm(current => { if (!current || !name || name === oldName) return current; const prices: PriceRows = { ...current.modelPrices }; const price = prices[oldName]; delete prices[oldName]; prices[name] = price; return { ...current, modelPrices: prices }; });
+  const models = Object.keys(form.modelPrices);
+  const modelsValid = modelFields.every(([field]) => models.includes(form[field]));
+  const updateModel = (oldName: string, newName: string | null) => setForm(current => {
+    if (!current) return current;
+    const next = { ...current, modelPrices: { ...current.modelPrices } };
+    if (newName) next.modelPrices[newName] = current.modelPrices[oldName];
+    delete next.modelPrices[oldName];
+    for (const [field] of modelFields) {
+      if (next[field] === oldName) next[field] = newName ?? '';
+    }
+    return next;
+  });
+  const addPrice = () => {
+    let index = models.length + 1;
+    while (models.includes(`new-model-${index}`)) index++;
+    setForm({ ...form, modelPrices: { ...form.modelPrices, [`new-model-${index}`]: emptyPrice } });
+  };
+  const renamePrice = (model: string, input: HTMLInputElement) => {
+    const name = input.value.trim();
+    input.value = model;
+    if (name === model) return;
+    if (!name || models.includes(name)) {
+      toast.error(name ? 'Tên model đã tồn tại.' : 'Tên model không được để trống.');
+      return;
+    }
+    updateModel(model, name);
+  };
   const save = async () => {
     setSaving(true);
     try {
@@ -96,9 +125,28 @@ export function AdminAiSettingsPage() {
               <Field label="OpenAI API key" type="password" value={apiKey} onChange={setApiKey}
                 placeholder={currentSettings?.apiKeyConfigured ? 'Để trống để giữ key hiện tại' : 'Nhập API key cho Chat'} />
               {currentSettings?.apiKeyConfigured && <p className="-mt-2 text-xs text-muted-foreground">Đã cấu hình · {currentSettings.keyFingerprint ?? '—'}</p>}
-              <Field label="Model trả lời" value={form.chatModel} onChange={value => setForm({ ...form, chatModel: value })} />
-              <Field label="Model phân tích PDF" value={form.parserModel} onChange={value => setForm({ ...form, parserModel: value })} />
-              <Field label="Model embedding" value={form.embeddingModel} onChange={value => setForm({ ...form, embeddingModel: value })} />
+              {modelFields.map(([field, label]) => {
+                const selected = models.includes(form[field]) ? form[field] : null;
+                return (
+                  <div key={field} className="grid min-w-0 gap-1.5 text-sm font-medium">
+                    <label htmlFor={field}>{label}</label>
+                    <Select value={selected} disabled={!models.length}
+                      onValueChange={value => setForm({ ...form, [field]: value ?? '' })}>
+                      <SelectTrigger id={field} size="sm" className="w-full min-w-0 max-w-full font-normal md:w-fit md:min-w-40" aria-invalid={!selected}>
+                        <SelectValue placeholder="Chọn model" />
+                      </SelectTrigger>
+                      <SelectContent align="start" alignItemWithTrigger={false} className="w-max min-w-(--anchor-width) max-w-(--available-width)">
+                        {models.map(model => <SelectItem key={model} value={model}>{model}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                );
+              })}
+              {!modelsValid && (
+                <p role="alert" className="text-sm text-destructive">
+                  {models.length ? 'Chọn lại các model còn thiếu trước khi lưu.' : 'Thêm model vào bảng giá bên dưới để bắt đầu chọn.'}
+                </p>
+              )}
             </CardContent>
           </Card>
 
@@ -110,7 +158,7 @@ export function AdminAiSettingsPage() {
             </CardContent>
           </Card>
 
-          <Card><CardHeader><div className="flex flex-wrap items-center justify-between gap-3"><div><CardTitle>Bảng giá model</CardTitle><CardDescription>USD trên 1 triệu token.</CardDescription></div><Button size="sm" variant="outline" onClick={addPrice}><Plus className="size-4" />Thêm model</Button></div></CardHeader><CardContent className="space-y-3">{Object.entries(form.modelPrices).map(([model, price]) => <div key={model} className="grid gap-2 rounded-lg border p-3 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto] lg:items-end"><Input defaultValue={model} aria-label="Tên model" onBlur={e => renamePrice(model, e.target.value.trim())} /><PriceInput label="Input" value={price.inputPerMillionUsd} onChange={value => setPrice(model, 'inputPerMillionUsd', value)} /><PriceInput label="Cached input" value={price.cachedInputPerMillionUsd} onChange={value => setPrice(model, 'cachedInputPerMillionUsd', value)} /><PriceInput label="Output" value={price.outputPerMillionUsd} onChange={value => setPrice(model, 'outputPerMillionUsd', value)} /><Button size="icon" variant="ghost" className="text-destructive" onClick={() => removePrice(model)} aria-label={`Xóa ${model}`}><Trash2 className="size-4" /></Button></div>)}</CardContent></Card>
+          <Card><CardHeader><div className="flex flex-wrap items-center justify-between gap-3"><div><CardTitle>Bảng giá model</CardTitle><CardDescription>USD trên 1 triệu token.</CardDescription></div><Button size="sm" variant="outline" onClick={addPrice}><Plus className="size-4" />Thêm model</Button></div></CardHeader><CardContent className="space-y-3">{Object.entries(form.modelPrices).map(([model, price]) => <div key={model} className="grid gap-2 rounded-lg border p-3 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto] lg:items-end"><Input defaultValue={model} aria-label="Tên model" onBlur={e => renamePrice(model, e.currentTarget)} /><PriceInput label="Input" value={price.inputPerMillionUsd} onChange={value => setPrice(model, 'inputPerMillionUsd', value)} /><PriceInput label="Cached input" value={price.cachedInputPerMillionUsd} onChange={value => setPrice(model, 'cachedInputPerMillionUsd', value)} /><PriceInput label="Output" value={price.outputPerMillionUsd} onChange={value => setPrice(model, 'outputPerMillionUsd', value)} /><Button size="icon" variant="ghost" className="text-destructive" onClick={() => updateModel(model, null)} aria-label={`Xóa ${model}`}><Trash2 className="size-4" /></Button></div>)}</CardContent></Card>
           <div className="flex flex-wrap items-center justify-end gap-3 max-md:[&_button]:w-full max-md:pb-6">
             <div className="mr-auto min-h-8 text-xs">
               {validation?.valid ? (
@@ -128,7 +176,7 @@ export function AdminAiSettingsPage() {
               ) : <p className="pt-1 text-muted-foreground">Lưu cấu hình trước, rồi kiểm tra key và quyền truy cập model.</p>}
             </div>
             <Button variant="outline" onClick={validateConfiguration} disabled={saving || validating}>{validating ? <><Loader2 className="size-4 animate-spin" />Đang kiểm tra...</> : 'Kiểm tra cấu hình'}</Button>
-            <Button onClick={save} disabled={saving || validating}>{saving ? 'Đang lưu...' : <><Save className="size-4" />Lưu và áp dụng</>}</Button>
+            <Button onClick={save} disabled={saving || validating || !modelsValid}>{saving ? 'Đang lưu...' : <><Save className="size-4" />Lưu và áp dụng</>}</Button>
           </div>
         </div>
         <aside className="hidden xl:block" aria-label="Lịch sử thay đổi">
