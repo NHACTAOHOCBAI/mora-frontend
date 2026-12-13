@@ -48,6 +48,14 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ documentId, url, currentPa
   const isProgrammaticScrollRef = useRef(false);
   const scrollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastReportedPageRef = useRef<number>(currentPage);
+  const initialLayoutRef = useRef<ResizeObserver | null>(null);
+
+  const releaseInitialPage = useCallback(() => {
+    if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
+    isProgrammaticScrollRef.current = false;
+    initialLayoutRef.current?.disconnect();
+    initialLayoutRef.current = null;
+  }, []);
 
   // Theo dõi kích thước container để tự động Fit-to-Width hoàn hảo
   useEffect(() => {
@@ -74,7 +82,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ documentId, url, currentPa
   }, []);
 
   // Cuộn mượt đến trang cụ thể (không có hiệu ứng sáng nhấp nháy)
-  const scrollToPage = useCallback((targetPage: number) => {
+  const scrollToPage = useCallback((targetPage: number, instant = false) => {
     if (!numPages || targetPage < 1 || targetPage > numPages) return;
 
     const pageElement = pageRefs.current[targetPage];
@@ -85,7 +93,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ documentId, url, currentPa
       const container = containerRef.current;
       container.scrollTo({
         top: container.scrollTop + pageElement.getBoundingClientRect().top - container.getBoundingClientRect().top,
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        behavior: instant || window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
       });
 
       setActivePage(targetPage);
@@ -102,11 +110,12 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ documentId, url, currentPa
   useEffect(() => {
     if (currentPage && currentPage > 0) {
       if (currentPage !== lastReportedPageRef.current) {
+        releaseInitialPage();
         scrollToPage(currentPage);
       }
       lastReportedPageRef.current = currentPage;
     }
-  }, [currentPage, scrollToPage]);
+  }, [currentPage, scrollToPage, releaseInitialPage]);
 
   const onDocumentLoadSuccess = ({ numPages }: { numPages: number }) => {
     setNumPages(numPages);
@@ -117,53 +126,71 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ documentId, url, currentPa
 
   useEffect(() => {
     if (!numPages || !containerWidth) return;
-    const frame = requestAnimationFrame(() => {
-      scrollToPage(Math.min(Math.max(lastReportedPageRef.current, 1), numPages));
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [containerWidth, numPages, scrollToPage]);
+    // PDF pages replace placeholders of a different height as they load.
+    const target = Math.min(Math.max(lastReportedPageRef.current, 1), numPages);
+    scrollToPage(target, true);
+    if (target === 1) return;
 
-  // Thiết lập IntersectionObserver để tự động phát hiện trang đang nằm trong tầm nhìn
+    const observer = new ResizeObserver(() => {
+      if (initialLayoutRef.current === observer) scrollToPage(target, true);
+    });
+    initialLayoutRef.current = observer;
+    for (let page = 1; page <= target; page++) {
+      const wrapper = pageRefs.current[page];
+      if (wrapper) observer.observe(wrapper);
+    }
+    return releaseInitialPage;
+  }, [containerWidth, numPages, scrollToPage, releaseInitialPage]);
+
   useEffect(() => {
-    if (!numPages || !containerRef.current) return;
+    const container = containerRef.current;
+    if (!container || !numPages) return;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (isProgrammaticScrollRef.current) return;
+    let frame = 0;
+    const updatePage = () => {
+      frame = 0;
+      if (initialLayoutRef.current || isProgrammaticScrollRef.current) return;
 
-        // Tìm trang có tỷ lệ xuất hiện lớn nhất trong khung nhìn
-        let maxRatio = 0;
-        let mostVisiblePage = activePage;
+      // Dùng một mốc cố định để các slide cùng hiện trên màn hình không tranh nhau.
+      const marker = container.getBoundingClientRect().top + container.clientHeight / 4;
+      const current = lastReportedPageRef.current;
+      const maxScroll = container.scrollHeight - container.clientHeight;
+      if (maxScroll <= 1) return;
 
-        entries.forEach((entry) => {
-          const pageIndex = Number(entry.target.getAttribute('data-page-number'));
-          if (entry.isIntersecting && entry.intersectionRatio > maxRatio) {
-            maxRatio = entry.intersectionRatio;
-            mostVisiblePage = pageIndex;
-          }
-        });
+      let page = 1;
+      if (container.scrollTop >= maxScroll - 1) {
+        page = numPages;
+      } else if (container.scrollTop > 1) {
+        // Giữ trang hiện tại khi con lăn dao động nhẹ quanh ranh giới hai trang.
+        const bounds = pageRefs.current[current]?.getBoundingClientRect();
+        if (bounds && bounds.top <= marker + 10 && bounds.bottom >= marker - 10) return;
 
-        if (maxRatio > 0.15 && mostVisiblePage !== activePage) {
-          lastReportedPageRef.current = mostVisiblePage;
-          setActivePage(mostVisiblePage);
-          setInputPage(mostVisiblePage.toString());
-          onPageChange?.(mostVisiblePage);
+        let end = numPages;
+        while (page < end) {
+          const mid = Math.floor((page + end + 1) / 2);
+          const element = pageRefs.current[mid];
+          if (!element) return;
+          if (element.getBoundingClientRect().top <= marker) page = mid;
+          else end = mid - 1;
         }
-      },
-      {
-        root: containerRef.current,
-        threshold: [0.15, 0.4, 0.7],
       }
-    );
 
-    Object.values(pageRefs.current).forEach((el) => {
-      if (el) observer.observe(el);
-    });
-
-    return () => {
-      observer.disconnect();
+      if (page === current) return;
+      lastReportedPageRef.current = page;
+      setActivePage(page);
+      setInputPage(String(page));
+      onPageChange?.(page);
     };
-  }, [numPages, activePage, onPageChange]);
+
+    const scheduleUpdate = () => {
+      if (!frame) frame = requestAnimationFrame(updatePage);
+    };
+    container.addEventListener('scroll', scheduleUpdate, { passive: true });
+    return () => {
+      container.removeEventListener('scroll', scheduleUpdate);
+      cancelAnimationFrame(frame);
+    };
+  }, [numPages, onPageChange]);
 
   useEffect(() => () => {
     if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
@@ -171,6 +198,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ documentId, url, currentPa
 
   const handlePageChange = (newPage: number) => {
     if (numPages && newPage >= 1 && newPage <= numPages) {
+      releaseInitialPage();
       lastReportedPageRef.current = newPage;
       scrollToPage(newPage);
       onPageChange?.(newPage);
@@ -181,9 +209,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ documentId, url, currentPa
     if (e.key === 'Enter') {
       const page = parseInt(inputPage, 10);
       if (!isNaN(page) && numPages && page >= 1 && page <= numPages) {
-        lastReportedPageRef.current = page;
-        scrollToPage(page);
-        onPageChange?.(page);
+        handlePageChange(page);
       } else {
         setInputPage(activePage.toString());
       }
@@ -193,9 +219,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ documentId, url, currentPa
   const handleInputBlur = () => {
     const page = parseInt(inputPage, 10);
     if (!isNaN(page) && numPages && page >= 1 && page <= numPages) {
-      lastReportedPageRef.current = page;
-      scrollToPage(page);
-      onPageChange?.(page);
+      handlePageChange(page);
     } else {
       setInputPage(activePage.toString());
     }
@@ -371,6 +395,9 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ documentId, url, currentPa
         )}
       <div
         ref={containerRef}
+        onWheel={releaseInitialPage}
+        onPointerDown={releaseInitialPage}
+        onKeyDown={releaseInitialPage}
         className="flex min-h-0 min-w-0 flex-1 flex-col divide-y divide-border/50 overflow-x-auto overflow-y-auto bg-background p-0 scroll-smooth [&_.react-pdf__Page]:!max-w-none [&_.react-pdf__Page__canvas]:!max-w-none [&_.react-pdf__Page__canvas]:!mx-auto"
       >
         <Document
