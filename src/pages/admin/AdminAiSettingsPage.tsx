@@ -29,6 +29,7 @@ export function AdminAiSettingsPage() {
   const [validating, setValidating] = useState(false);
   const [validation, setValidation] = useState<AiSettingsValidation | null>(null);
   useEffect(() => { if (query.data) setForm({ chatModel: query.data.chatModel, parserModel: query.data.parserModel, embeddingModel: query.data.embeddingModel, vndPerUsd: query.data.vndPerUsd, pricingVersion: query.data.pricingVersion, modelPrices: query.data.modelPrices }); }, [query.data]);
+  if (query.isError) return <div role="alert" className="p-4 text-sm">Không tải được cấu hình AI. <Button variant="outline" onClick={() => void query.refetch()}>Thử lại</Button></div>;
   if (query.isLoading || !form) return <div className="p-6 text-sm text-muted-foreground">Đang tải cấu hình AI...</div>;
   const currentSettings = query.data;
   const setPrice = (model: string, field: keyof AiModelPrice, value: number) => setForm(current => current ? { ...current, modelPrices: { ...current.modelPrices, [model]: { ...current.modelPrices[model], [field]: value } } } : current);
@@ -77,7 +78,7 @@ export function AdminAiSettingsPage() {
         </div>
         <Sheet>
           <SheetTrigger render={<Button variant="outline" className="xl:hidden" />}>Lịch sử thay đổi</SheetTrigger>
-          <SheetContent className="w-full max-w-md gap-0 sm:max-w-md">
+          <SheetContent className="w-full max-w-full h-dvh [overflow-wrap:anywhere] gap-0 sm:max-w-md">
             <SheetHeader className="pr-12"><SheetTitle>Lịch sử thay đổi</SheetTitle></SheetHeader>
             <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">{historyPanel}</div>
           </SheetContent>
@@ -109,8 +110,8 @@ export function AdminAiSettingsPage() {
             </CardContent>
           </Card>
 
-          <Card><CardHeader><div className="flex items-center justify-between gap-3"><div><CardTitle>Bảng giá model</CardTitle><CardDescription>USD trên 1 triệu token.</CardDescription></div><Button size="sm" variant="outline" onClick={addPrice}><Plus className="size-4" />Thêm model</Button></div></CardHeader><CardContent className="space-y-3">{Object.entries(form.modelPrices).map(([model, price]) => <div key={model} className="grid gap-2 rounded-lg border p-3 md:grid-cols-[1.5fr_1fr_1fr_1fr_auto] md:items-end"><Input defaultValue={model} aria-label="Tên model" onBlur={e => renamePrice(model, e.target.value.trim())} /><PriceInput label="Input" value={price.inputPerMillionUsd} onChange={value => setPrice(model, 'inputPerMillionUsd', value)} /><PriceInput label="Cached input" value={price.cachedInputPerMillionUsd} onChange={value => setPrice(model, 'cachedInputPerMillionUsd', value)} /><PriceInput label="Output" value={price.outputPerMillionUsd} onChange={value => setPrice(model, 'outputPerMillionUsd', value)} /><Button size="icon" variant="ghost" className="text-destructive" onClick={() => removePrice(model)} aria-label={`Xóa ${model}`}><Trash2 className="size-4" /></Button></div>)}</CardContent></Card>
-          <div className="flex flex-wrap items-center justify-end gap-3">
+          <Card><CardHeader><div className="flex flex-wrap items-center justify-between gap-3"><div><CardTitle>Bảng giá model</CardTitle><CardDescription>USD trên 1 triệu token.</CardDescription></div><Button size="sm" variant="outline" onClick={addPrice}><Plus className="size-4" />Thêm model</Button></div></CardHeader><CardContent className="space-y-3">{Object.entries(form.modelPrices).map(([model, price]) => <div key={model} className="grid gap-2 rounded-lg border p-3 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto] lg:items-end"><Input defaultValue={model} aria-label="Tên model" onBlur={e => renamePrice(model, e.target.value.trim())} /><PriceInput label="Input" value={price.inputPerMillionUsd} onChange={value => setPrice(model, 'inputPerMillionUsd', value)} /><PriceInput label="Cached input" value={price.cachedInputPerMillionUsd} onChange={value => setPrice(model, 'cachedInputPerMillionUsd', value)} /><PriceInput label="Output" value={price.outputPerMillionUsd} onChange={value => setPrice(model, 'outputPerMillionUsd', value)} /><Button size="icon" variant="ghost" className="text-destructive" onClick={() => removePrice(model)} aria-label={`Xóa ${model}`}><Trash2 className="size-4" /></Button></div>)}</CardContent></Card>
+          <div className="flex flex-wrap items-center justify-end gap-3 max-md:[&_button]:w-full max-md:pb-6">
             <div className="mr-auto min-h-8 text-xs">
               {validation?.valid ? (
                 <div role="status" className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-border bg-muted/50 px-2.5 py-1.5 text-foreground">

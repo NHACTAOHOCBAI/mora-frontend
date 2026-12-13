@@ -23,11 +23,11 @@ export function DataTablePagination<TData>({
     table,
 }: DataTablePaginationProps<TData>) {
     return (
-        <div className="flex flex-col items-start justify-between gap-3 px-2 sm:flex-row sm:items-center">
+        <div className="flex flex-col items-start justify-between gap-3 px-2 xl:flex-row xl:items-center">
             <div className="text-sm text-muted-foreground">
                 {table.getFilteredRowModel().rows.length} dòng
             </div>
-            <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
+            <div className="flex w-full flex-wrap items-center justify-between gap-2 xl:w-auto xl:justify-end">
                 <div className="flex items-center gap-2">
                     <p className="text-sm font-medium">Số dòng mỗi trang</p>
                     <Select
@@ -48,10 +48,10 @@ export function DataTablePagination<TData>({
                         </SelectContent>
                     </Select>
                 </div>
-                <div className="min-w-28 text-sm font-medium">
+                <div className="text-sm font-medium">
                     Trang {table.getState().pagination.pageIndex + 1} / {table.getPageCount() || 1}
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 max-md:w-full max-md:justify-center">
                     <Button
                         variant="outline"
                         size="icon-sm"

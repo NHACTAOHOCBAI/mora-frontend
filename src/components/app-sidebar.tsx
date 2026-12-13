@@ -6,6 +6,7 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
+  useSidebar,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -26,6 +27,7 @@ const data = {
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const { setOpenMobile } = useSidebar()
   return (
     <Sidebar collapsible="offcanvas" {...props}>
       <SidebarHeader>
@@ -34,7 +36,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             <SidebarMenuButton
               size="lg"
               className="data-[slot=sidebar-menu-button]:p-1.5!"
-              render={<Link to="/admin" />}
+              render={<Link to="/admin" onClick={() => setOpenMobile(false)} />}
             >
               <div className="size-9 shrink-0 bg-muted rounded-lg border border-border flex items-center justify-center overflow-hidden">
                 <img src="/frog-logo.png" alt="Mora Logo" className="size-7 object-contain dark:invert" />
@@ -44,7 +46,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent className="max-md:[&_a]:min-h-11" onClick={event => {
+        if (event.target instanceof Element && event.target.closest('a')) setOpenMobile(false)
+      }}>
         <NavMain groups={data.navGroups} />
       </SidebarContent>
       <SidebarFooter>

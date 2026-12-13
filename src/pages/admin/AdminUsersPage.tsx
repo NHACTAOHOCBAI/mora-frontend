@@ -7,6 +7,10 @@ import { RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { getErrorMessage } from '@/lib/api-error';
 import CrudTable from '@/components/crud_table/crud-table';
+import { AdminViewToggle } from './AdminViewToggle';
+import { useAdminView } from './useAdminView';
+import { Skeleton } from '@/components/ui/skeleton';
+import { AdminUserCard } from './AdminUserCard';
 import { userColumns } from './user-columns';
 import type { UserResponse, Role } from '@/features/auth/types';
 import { useQueryClient } from '@tanstack/react-query';
@@ -29,6 +33,7 @@ import {
 } from '@/components/ui/select';
 
 export const AdminUsersPage: React.FC = () => {
+  const { view, setView } = useAdminView();
   const queryClient = useQueryClient();
   const { updateUser, deleteUser } = useAdminUsers();
 
@@ -102,8 +107,18 @@ export const AdminUsersPage: React.FC = () => {
       <CrudTable<UserResponse>
         columns={userColumns(handleEditClick, handleDeleteConfirm, handleImpersonate)}
         useQuery={useAdminUsersQuery}
+        renderCustomView={view === 'grid' ? (users, loading) => (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {loading ? Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-44 rounded-xl" />)
+              : users.length ? users.map(user => (
+                <AdminUserCard key={user.id} user={user} onEdit={handleEditClick}
+                  onDelete={handleDeleteConfirm} onImpersonate={handleImpersonate} />
+              )) : <p className="col-span-full py-10 text-center text-sm text-muted-foreground">Không tìm thấy thành viên.</p>}
+          </div>
+        ) : undefined}
         filterPlaceholder="Lọc theo tên, email, họ tên..."
       >
+        <AdminViewToggle view={view} onChange={setView} />
         <Button
           variant="outline"
           size="sm"
@@ -111,13 +126,13 @@ export const AdminUsersPage: React.FC = () => {
           onClick={handleRefresh}
         >
           <RefreshCw className="size-4" />
-          Tải lại dữ liệu
+          Tải lại<span className="hidden md:inline"> dữ liệu</span>
         </Button>
       </CrudTable>
 
       {/* Edit User Dialog */}
       <Dialog open={userToEdit !== null} onOpenChange={(open) => !open && setUserToEdit(null)}>
-        <DialogContent className="sm:max-w-[450px] border border-border/80 bg-card rounded-xl">
+        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto [overflow-wrap:anywhere] max-md:[&_button]:min-h-11 sm:max-w-[450px] border border-border/80 bg-card rounded-xl">
           <DialogHeader>
             <DialogTitle className="type-card-title">Chỉnh sửa thành viên</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">

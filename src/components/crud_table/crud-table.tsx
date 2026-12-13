@@ -5,7 +5,7 @@ import React, { useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import CustomTable from "@/components/table/custom-table";
 import { DataTablePagination } from "@/components/table/data-table-pagination";
-import { DataTableViewOptions } from "@/components/table/data-table-view-options";
+import { CardSort, DataTableViewOptions } from "@/components/table/data-table-view-options";
 import useTable from "@/hooks/useTable";
 import type { QueryParams } from "@/types/query";
 
@@ -15,7 +15,7 @@ interface CrudTableProps<T extends { id: number }> {
     filterPlaceholder?: string;
     children?: React.ReactNode;
     renderCustomView?: (data: T[], isFetching: boolean) => React.ReactNode;
-    dependencies?: any[];
+    dependencies?: unknown[];
     filterElement?: React.ReactNode;
     onSelectionChange?: (selectedRows: T[]) => void;
     extraParams?: QueryParams;
@@ -32,7 +32,7 @@ export default function CrudTable<T extends { id: number }>({
     onSelectionChange,
     extraParams,
 }: CrudTableProps<T>) {
-    const { table, isFetching, filter, setFilter, setPagination } = useTable<T>({
+    const { table, isFetching, isError, refetch, filter, setFilter, setPagination } = useTable<T>({
         use: useQuery,
         columns,
         dependencies,
@@ -51,7 +51,7 @@ export default function CrudTable<T extends { id: number }>({
             <div className="flex flex-wrap items-center gap-2 py-4">
                 <Input
                     placeholder={filterPlaceholder}
-                    className="max-w-sm"
+                    className="w-full md:max-w-sm" aria-label={filterPlaceholder}
                     value={filter}
                     onChange={(event) => {
                         setFilter(event.target.value);
@@ -59,14 +59,20 @@ export default function CrudTable<T extends { id: number }>({
                     }}
                 />
                 {filterElement}
-                <div className="ml-auto flex items-center gap-2">
+                {renderCustomView && <CardSort table={table} />}
+                <div className="ml-auto flex max-w-full flex-wrap items-center gap-2">
                     {!renderCustomView && <DataTableViewOptions table={table} />}
                     {children}
                 </div>
             </div>
 
             <div>
-                {renderCustomView ? (
+                {isError ? (
+                    <div role="alert" className="rounded-lg border p-4 text-center text-sm">
+                        Không tải được dữ liệu.
+                        <button className="ml-2 underline" onClick={() => void refetch()}>Thử lại</button>
+                    </div>
+                ) : renderCustomView ? (
                     renderCustomView(
                         table.getRowModel().rows.map((row) => row.original),
                         isFetching

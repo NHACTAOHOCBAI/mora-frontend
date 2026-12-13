@@ -18,8 +18,8 @@ export function SiteHeader() {
 
   return (
     <header className="flex h-14 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear px-4 justify-between bg-card/85 backdrop-blur-md sticky top-0 z-10 shadow-xs">
-      <div className="flex items-center gap-2">
-        <SidebarTrigger className="-ml-1 cursor-pointer" />
+      <div className="flex min-w-0 items-center gap-2">
+        <SidebarTrigger className="-ml-1 cursor-pointer max-md:size-11" />
         <Separator
           orientation="vertical"
           className="mx-2 h-4"
@@ -27,20 +27,20 @@ export function SiteHeader() {
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
-              <BreadcrumbLink href="/admin/user">Admin</BreadcrumbLink>
+              <BreadcrumbLink href="/admin">Admin</BreadcrumbLink>
             </BreadcrumbItem>
             {isAdminUsersPage && (
               <>
-                <BreadcrumbSeparator />
+                <BreadcrumbSeparator className="max-sm:hidden" />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>Thành viên</BreadcrumbPage>
+                  <BreadcrumbPage className="max-sm:hidden">Thành viên</BreadcrumbPage>
                 </BreadcrumbItem>
               </>
             )}
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 max-md:[&_button]:size-11">
         <ThemeToggle />
       </div>
     </header>

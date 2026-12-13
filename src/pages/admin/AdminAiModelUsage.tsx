@@ -146,9 +146,9 @@ function ModelRoles({ title, keyConfigured, roles }: {
       </div>
       <dl className="space-y-1.5 text-sm">
         {roles.map(([label, model]) => (
-          <div key={label} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-2">
+          <div key={label} className="grid gap-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] sm:gap-2">
             <dt className="text-muted-foreground">{label}</dt>
-            <dd className="min-w-0 break-words text-right font-medium">{model || '—'}</dd>
+            <dd className="min-w-0 break-words sm:text-right font-medium">{model || '—'}</dd>
           </div>
         ))}
       </dl>

@@ -13,6 +13,17 @@ import {
 
 const columnLabelMap: Record<string, string> = {
     id: "ID",
+    planTier: "Gói",
+    ownerName: "Chủ sở hữu",
+    memberCount: "Thành viên",
+    documentCount: "Tài liệu",
+    lastActivityAt: "Hoạt động gần nhất",
+    spaceName: "Không gian",
+    uploadedByName: "Người tải",
+    fileSize: "Dung lượng",
+    status: "Trạng thái",
+    updatedAt: "Cập nhật",
+    name: "Tên",
     fullName: "Họ và tên",
     email: "Email",
     role: "Vai trò",
@@ -24,6 +35,33 @@ const toReadableLabel = (value: string) =>
         .replace(/([a-z])([A-Z])/g, "$1 $2")
         .replace(/_/g, " ")
         .trim();
+
+export function CardSort<TData>({ table }: { table: Table<TData> }) {
+    const sort = table.getState().sorting[0];
+    return (
+        <select
+            aria-label="Sắp xếp"
+            className="h-11 w-full rounded-lg border bg-card px-3 text-base md:h-8 md:w-auto md:text-sm"
+            value={sort ? (sort.desc ? '-' : '+') + sort.id : ""}
+            onChange={event => {
+                const value = event.target.value;
+                table.setSorting(value ? [{ id: value.slice(1), desc: value.startsWith('-') }] : []);
+                table.setPageIndex(0);
+            }}
+        >
+            <option value="">Sắp xếp mặc định</option>
+            {table.getAllColumns().filter(column => column.getCanSort()).map(column => (
+                <optgroup key={column.id} label={columnLabelMap[column.id] || toReadableLabel(column.id)}>
+                    {[false, true].map(desc => (
+                        <option key={String(desc)} value={(desc ? '-' : '+') + column.id}>
+                            {columnLabelMap[column.id] || toReadableLabel(column.id)} · {desc ? 'Giảm dần' : 'Tăng dần'}
+                        </option>
+                    ))}
+                </optgroup>
+            ))}
+        </select>
+    );
+}
 
 export function DataTableViewOptions<TData>({
     table,
