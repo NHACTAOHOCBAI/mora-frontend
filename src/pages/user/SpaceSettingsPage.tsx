@@ -1,6 +1,6 @@
 import { useResponsiveSidebar } from "@/hooks/use-mobile";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { BookOpen, Crown, Link as LinkIcon, Loader2, LockKeyhole, LogOut, MessageSquare, PanelLeft, Save, Settings, Settings2, Trash2, UserPlus, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -45,7 +45,10 @@ export function SpaceSettingsPage() {
   const removeMember = useRemoveSpaceMember();
   const leaveSpace = useLeaveSpace();
   const deleteSpace = useDeleteSpace();
-  const [section, setSection] = useState<Section>("general");
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab");
+  const section: Section = tab === "members" || tab === "invites" ? tab : "general";
+  const setSection = (tab: Section) => setParams({ tab }, { replace: true });
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [search, setSearch] = useState("");

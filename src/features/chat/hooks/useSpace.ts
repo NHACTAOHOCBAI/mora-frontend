@@ -34,9 +34,9 @@ export const useSpaces = () => {
   });
 };
 
-export const useDashboard = (enabled = true) => useQuery({
-  queryKey: ['dashboard'],
-  queryFn: getDashboard,
+export const useDashboard = (enabled = true, invitationId?: number) => useQuery({
+  queryKey: invitationId ? ['dashboard', invitationId] : ['dashboard'],
+  queryFn: () => getDashboard(invitationId),
   enabled,
 });
 
@@ -207,5 +207,13 @@ export const useJoinSpaceByInviteCode = () => {
 };
 export const useRespondToMemberInvitation = () => {
   const queryClient = useQueryClient();
-  return useMutation({ mutationFn: ({ id, action }: { id: number; action: 'accept' | 'decline' }) => respondToMemberInvitation(id, action), onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: ['dashboard'] }), queryClient.invalidateQueries({ queryKey: ['spaces'] })]) });
+  return useMutation({
+    mutationFn: ({ id, action }: { id: number; action: 'accept' | 'decline' }) =>
+      respondToMemberInvitation(id, action),
+    onSettled: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+      queryClient.invalidateQueries({ queryKey: ['spaces'] }),
+    ]),
+  });
 };

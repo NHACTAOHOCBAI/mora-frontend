@@ -4,6 +4,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { UserMenu } from "./UserMenu";
 
 interface AppHeaderProps {
+  notifications?: ReactNode;
   context?: ReactNode;
   navigation?: ReactNode;
   actions?: ReactNode;
@@ -11,7 +12,7 @@ interface AppHeaderProps {
   homeHref?: string;
 }
 
-export const AppHeader = ({ context, navigation, actions, mobileActions, homeHref = "/" }: AppHeaderProps) => (
+export const AppHeader = ({ notifications, context, navigation, actions, mobileActions, homeHref = "/" }: AppHeaderProps) => (
   <header className="sticky top-0 z-50 grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-b border-border bg-card px-3 text-foreground md:px-6 lg:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
     <div className="col-start-1 row-start-1 flex h-16 min-w-0 items-center gap-2 lg:max-w-96 lg:gap-3">
       <Link
@@ -38,6 +39,7 @@ export const AppHeader = ({ context, navigation, actions, mobileActions, homeHre
     )}
     <div className={`col-start-2 row-start-1 flex h-16 shrink-0 items-center justify-end gap-1 sm:gap-3 lg:col-start-4 ${actions ? "lg:relative lg:pl-4 lg:before:absolute lg:before:left-0 lg:before:h-5 lg:before:w-px lg:before:bg-border" : ""}`}>
       {mobileActions && <div className="flex items-center gap-1 lg:hidden">{mobileActions}</div>}
+      {notifications}
       <ThemeToggle />
       <UserMenu />
     </div>

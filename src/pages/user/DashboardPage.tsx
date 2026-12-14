@@ -1,7 +1,7 @@
 import { ErrorView } from "@/components/shared/ErrorView";
 import { WifiOff, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
-import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   Plus,
   Folder,
@@ -47,9 +47,16 @@ const SPACES_PER_PAGE = 9;
 
 export function DashboardPage() {
   const { user } = useAuth();
+  const [params] = useSearchParams();
+  const invitationId = Number(params.get("invitationId"));
   const spaces = useSpaces();
-  const dashboard = useDashboard();
+  const dashboard = useDashboard(true, invitationId || undefined);
   const respondInvitation = useRespondToMemberInvitation();
+  const featuredInvite = useRef<HTMLDivElement>(null);
+  const inviteVisible = dashboard.data?.pendingMemberInvitations.some(item => item.id === invitationId);
+  useEffect(() => {
+    if (inviteVisible) featuredInvite.current?.scrollIntoView({ block: "center" });
+  }, [invitationId, inviteVisible]);
   const remove = useDeleteSpace();
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<SpaceSort>("newest");
@@ -175,7 +182,7 @@ export function DashboardPage() {
                   ))}
                   {dashboard.data.pendingMemberInvitations.map((invitation) => {
                     const isResponding = respondInvitation.isPending && respondInvitation.variables?.id === invitation.id;
-                    return <div key={invitation.id} className="rounded-xl border border-border/70 bg-muted/30 p-3"><p className="wrap-anywhere text-sm font-medium">{invitation.spaceName}</p><p className="mt-1 text-xs text-muted-foreground">Mời bởi {invitation.inviterName}</p><div className="mt-3 flex flex-wrap gap-2"><Button size="sm" disabled={isResponding} onClick={() => respondToInvitation(invitation.id, "accept")}>{isResponding ? "Đang xử lý..." : "Chấp nhận"}</Button><Button size="sm" variant="outline" disabled={isResponding} onClick={() => respondToInvitation(invitation.id, "decline")}>Từ chối</Button></div></div>;
+                    return <div key={invitation.id} ref={invitation.id === invitationId ? featuredInvite : null} className={"rounded-xl border border-border/70 bg-muted/30 p-3 " + (invitation.id === invitationId ? "ring-2 ring-primary" : "")}><p className="wrap-anywhere text-sm font-medium">{invitation.spaceName}</p><p className="mt-1 text-xs text-muted-foreground">Mời bởi {invitation.inviterName}</p><div className="mt-3 flex flex-wrap gap-2"><Button size="sm" disabled={isResponding} onClick={() => respondToInvitation(invitation.id, "accept")}>{isResponding ? "Đang xử lý..." : "Chấp nhận"}</Button><Button size="sm" variant="outline" disabled={isResponding} onClick={() => respondToInvitation(invitation.id, "decline")}>Từ chối</Button></div></div>;
                   })}
                 </div>
               </aside>

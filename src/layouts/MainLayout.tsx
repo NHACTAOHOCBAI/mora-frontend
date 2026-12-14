@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import React from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { AppHeader } from '@/components/shared/AppHeader';
 import { SiteFooter } from '@/components/shared/SiteFooter';
 
@@ -30,10 +31,10 @@ export const MainLayout: React.FC = () => {
     };
   }, [isWorkspace]);
 
-  const showFooter = pathname === '/app' || pathname === '/profile' || pathname === '/plans';
+  const showFooter = pathname === '/app' || pathname === '/profile' || pathname === '/plans' || pathname === '/notifications';
   return (
     <div ref={layoutRef} className={`flex flex-col bg-background text-foreground transition-colors duration-200 ${isWorkspace ? "h-[var(--workspace-height,100dvh)] overflow-hidden" : "min-h-dvh"}`}>
-      <AppHeader homeHref="/app" />
+      <AppHeader homeHref="/app" notifications={<NotificationBell />} />
 
       {/* Main Content Area */}
       <main className="relative flex min-h-0 min-w-0 flex-1 flex-col">

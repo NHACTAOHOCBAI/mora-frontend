@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useEffect, useState } from "react";
 import {
   FileText,
   BookOpen,
@@ -42,15 +43,25 @@ export function StudySetPanel({
   onCitation: (page: number, docId: number) => void;
 }) {
   const [open, setOpen] = useState(false),
-    [active, setActive] = useState<StudySet | null>(null),
+    [localSet, setActive] = useState<StudySet | null>(null),
     [selected, setSelected] = useState<number[]>([]),
     [count, setCount] = useState(10);
   const {
     data: sets = [],
     isLoading,
+    isFetching,
     isError,
     refetch,
   } = useStudySets(spaceId);
+  const [params, setParams] = useSearchParams();
+  const target = params.get("studySetId");
+  const active = target ? sets.find(set => set.id === Number(target)) : localSet;
+  useEffect(() => {
+    if (target && !active && !isFetching && !isError) {
+      toast.error("Bộ ôn tập không còn khả dụng.");
+      setParams({ view: "study" }, { replace: true });
+    }
+  }, [target, active, isFetching, isError, setParams]);
   const create = useCreateStudySet(),
     remove = useDeleteStudySet();
   const ready = documents.filter((d) => d.status === "READY");
@@ -77,8 +88,12 @@ export function StudySetPanel({
   if (active)
     return (
       <StudySession
+        key={active.id}
         set={active}
-        onBack={() => setActive(null)}
+        onBack={() => {
+          setActive(null);
+          if (target) setParams({ view: "study" }, { replace: true });
+        }}
         onCitation={onCitation}
       />
     );

@@ -10,6 +10,7 @@ const ForgotPasswordPage = lazy(() => import('@/pages/auth/ForgotPasswordPage').
 const ResetPasswordPage = lazy(() => import('@/pages/auth/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })));
 const LoginPage = lazy(() => import('@/pages/auth/LoginPage').then(m => ({ default: m.LoginPage })));
 const RegisterPage = lazy(() => import('@/pages/auth/RegisterPage').then(m => ({ default: m.RegisterPage })));
+const NotificationsPage = lazy(() => import('@/pages/user/NotificationsPage'));
 const DashboardPage = lazy(() => import('@/pages/user/DashboardPage').then(m => ({ default: m.DashboardPage })));
 const SpaceDetailPage = lazy(() => import('@/pages/user/space-detail/SpaceDetailPage').then(m => ({ default: m.SpaceDetailPage })));
 const SpaceSettingsPage = lazy(() => import('@/pages/user/SpaceSettingsPage').then(m => ({ default: m.SpaceSettingsPage })));
@@ -109,6 +110,7 @@ const router = createBrowserRouter([{
               </Suspense>
             ),
           },
+          { path: '/notifications', element: <Suspense fallback={<LoadingFallback />}><NotificationsPage /></Suspense> },
           { path: '/plans', element: <Suspense fallback={<LoadingFallback />}><PlansPage /></Suspense> },
           {
             path: '/join/:inviteCode',

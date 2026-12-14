@@ -16,8 +16,8 @@ export const getSpaces = async (): Promise<SpaceResponse[]> => {
   return response.data.result;
 };
 
-export const getDashboard = async (): Promise<DashboardResponse> => {
-  const response = await apiClient.get<ApiResponse<DashboardResponse>>('/spaces/dashboard');
+export const getDashboard = async (invitationId?: number): Promise<DashboardResponse> => {
+  const response = await apiClient.get<ApiResponse<DashboardResponse>>('/spaces/dashboard', { params: { invitationId } });
   return response.data.result;
 };
 

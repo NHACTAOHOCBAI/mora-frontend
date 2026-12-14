@@ -105,6 +105,29 @@ export const SpaceDetailPage: React.FC = () => {
     },
   });
 
+  // Resolve deep links against the latest access and document status, even within the same Space.
+  useEffect(() => {
+    const target = searchParams.get("documentId");
+    if (!validSpaceId || (!target && !searchParams.has("studySetId"))) return;
+    let cancelled = false;
+    void retrySpace().then(({ data, isError }) => {
+      if (cancelled || isError || !data) return;
+      setSelectedDocument(null);
+      if (!target) return;
+      const doc = data.documents?.find(item => item.id === Number(target));
+      if (!doc) toast.error("Tài liệu không còn khả dụng.");
+      else if (doc.status === "FAILED") {
+        setIsSidebarCollapsed(false);
+        toast.error(doc.name + " · Xử lý tài liệu thất bại. Vui lòng kiểm tra lại tệp.");
+      } else {
+        setCitationPage(1);
+        setSelectedDocument(doc);
+      }
+      setSearchParams({}, { replace: true });
+    });
+    return () => { cancelled = true; };
+  }, [validSpaceId, spaceId, retrySpace, searchParams, setSearchParams, setIsSidebarCollapsed]);
+
   const pinsQuery = useMessagePins(spaceId, !!space);
   const pins = pinsQuery.data ?? [];
   const pinnedIds = new Set(pins.map(pin => pin.message.id));
