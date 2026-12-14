@@ -82,7 +82,8 @@ export const SpaceDetailPage: React.FC = () => {
   const [selectedDocument, setSelectedDocument] =
     useState<DocumentResponse | null>(null);
   const [retryError, setRetryError] = useState<unknown>(null);
-  const [citationPage, setCitationPage] = useState<number>(1);
+  const [citationPage, setCitationPage] = useState(0);
+  const [showBookmarks, setShowBookmarks] = useState(false);
   // Queries & Mutations
   const {
     data: space,
@@ -115,18 +116,24 @@ export const SpaceDetailPage: React.FC = () => {
       setSelectedDocument(null);
       if (!target) return;
       const doc = data.documents?.find(item => item.id === Number(target));
-      if (!doc) toast.error("Tài liệu không còn khả dụng.");
-      else if (doc.status === "FAILED") {
+      if (!doc) {
+        toast.error("Tài liệu không còn khả dụng.");
+        void queryClient.invalidateQueries({ queryKey: ["library"] });
+      }
+      else if (doc.status !== "READY") {
         setIsSidebarCollapsed(false);
-        toast.error(doc.name + " · Xử lý tài liệu thất bại. Vui lòng kiểm tra lại tệp.");
+        if (doc.status === "FAILED") toast.error(doc.name + " · Xử lý tài liệu thất bại. Vui lòng kiểm tra lại tệp.");
+        else toast.info(doc.name + " · Tài liệu đang được xử lý.");
       } else {
-        setCitationPage(1);
+        const page = Number(searchParams.get("page"));
+        setCitationPage(Number.isSafeInteger(page) && page > 0 ? page : 0);
+        setShowBookmarks(searchParams.get("panel") === "bookmarks");
         setSelectedDocument(doc);
       }
       setSearchParams({}, { replace: true });
     });
     return () => { cancelled = true; };
-  }, [validSpaceId, spaceId, retrySpace, searchParams, setSearchParams, setIsSidebarCollapsed]);
+  }, [queryClient, validSpaceId, spaceId, retrySpace, searchParams, setSearchParams, setIsSidebarCollapsed]);
 
   const pinsQuery = useMessagePins(spaceId, !!space);
   const pins = pinsQuery.data ?? [];
@@ -360,6 +367,7 @@ export const SpaceDetailPage: React.FC = () => {
         setSelectedDocument(doc);
       }
     }
+    setShowBookmarks(false);
     setCitationPage(pageNumber);
   };
 
@@ -448,7 +456,7 @@ export const SpaceDetailPage: React.FC = () => {
           isSidebarCollapsed={isSidebarCollapsed}
           setIsSidebarCollapsed={setIsSidebarCollapsed}
           selectedDocumentId={selectedDocument?.id || null}
-          onSelectDocument={setSelectedDocument}
+          onSelectDocument={doc => { setShowBookmarks(false); setCitationPage(0); setSelectedDocument(doc); }}
           currentUserId={currentUser?.id}
         />
 
@@ -537,6 +545,7 @@ export const SpaceDetailPage: React.FC = () => {
                   key={selectedDocument.id}
                   documentId={selectedDocument.id}
                   url={selectedDocument.storageUrl}
+                  showBookmarks={showBookmarks}
                   currentPage={citationPage}
                   onPageChange={setCitationPage}
                 />

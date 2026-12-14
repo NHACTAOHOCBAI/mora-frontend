@@ -1,5 +1,5 @@
 import { ErrorView } from "@/components/shared/ErrorView";
-import { WifiOff, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { LibraryBig, WifiOff, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -105,14 +105,19 @@ export function DashboardPage() {
             Quản lý tài liệu, hỏi Mora và ôn tập cùng nhóm.
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" className="h-10 max-sm:flex-1" render={<Link to="/library" />}>
+          <LibraryBig className="size-4" /> Thư viện
+        </Button>
         <Button
           ref={createButtonRef}
           onClick={() => setCreateOpen(true)}
-          className="h-10 px-4 sm:w-auto w-full"
+          className="h-10 px-4 max-sm:flex-1"
         >
           <Plus className="size-4" />
           Tạo không gian
         </Button>
+        </div>
       </header>
       {dashboard.isLoading ? (
         <section className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]" aria-label="Đang tải tổng quan">

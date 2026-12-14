@@ -7,6 +7,7 @@ export const safeReturnTo = (value: string | null | undefined): string | null =>
     const url = new URL(value, "https://mora.invalid");
     if (url.origin !== "https://mora.invalid") return null;
     const allowed = url.pathname === "/app" || url.pathname === "/profile" ||
+      /^\/library\/?$/.test(url.pathname) ||
       /^\/space\/[1-9]\d*(?:\/settings)?$/.test(url.pathname) ||
       /^\/join\/[A-Za-z0-9-]+$/.test(url.pathname) ||
       url.pathname === "/admin" || /^\/admin\/users?$/.test(url.pathname);

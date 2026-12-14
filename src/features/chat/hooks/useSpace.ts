@@ -57,6 +57,7 @@ export const useCreateSpace = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['spaces'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['library'] });
     },
   });
 };
@@ -68,6 +69,7 @@ export const useDeleteSpace = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['spaces'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['library'] });
     },
   });
 };
@@ -79,6 +81,7 @@ export const useUpdateSpace = () => {
     onSuccess: (_, { spaceId }) => Promise.all([
       queryClient.invalidateQueries({ queryKey: ['space', spaceId] }),
       queryClient.invalidateQueries({ queryKey: ['spaces'] }),
+      queryClient.invalidateQueries({ queryKey: ['library'] }),
       queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
     ]),
   });
@@ -90,6 +93,7 @@ export const useLeaveSpace = () => {
     mutationFn: ({ spaceId, successorUserId }: { spaceId: number; successorUserId?: number }) => leaveSpace(spaceId, successorUserId),
     onSuccess: () => Promise.all([
       queryClient.invalidateQueries({ queryKey: ['spaces'] }),
+      queryClient.invalidateQueries({ queryKey: ['library'] }),
       queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
     ]),
   });
@@ -201,6 +205,7 @@ export const useJoinSpaceByInviteCode = () => {
     mutationFn: (inviteCode: string) => joinSpaceByInviteCode(inviteCode),
     onSuccess: () => Promise.all([
       queryClient.invalidateQueries({ queryKey: ['spaces'] }),
+      queryClient.invalidateQueries({ queryKey: ['library'] }),
       queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
     ]),
   });
@@ -212,6 +217,7 @@ export const useRespondToMemberInvitation = () => {
       respondToMemberInvitation(id, action),
     onSettled: () => Promise.all([
       queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+      queryClient.invalidateQueries({ queryKey: ['library'] }),
       queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
       queryClient.invalidateQueries({ queryKey: ['spaces'] }),
     ]),

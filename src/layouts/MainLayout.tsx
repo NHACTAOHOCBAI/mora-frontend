@@ -31,7 +31,7 @@ export const MainLayout: React.FC = () => {
     };
   }, [isWorkspace]);
 
-  const showFooter = pathname === '/app' || pathname === '/profile' || pathname === '/plans' || pathname === '/notifications';
+  const showFooter = pathname === '/app' || pathname === '/profile' || pathname === '/plans' || pathname === '/notifications' || pathname === '/library';
   return (
     <div ref={layoutRef} className={`flex flex-col bg-background text-foreground transition-colors duration-200 ${isWorkspace ? "h-[var(--workspace-height,100dvh)] overflow-hidden" : "min-h-dvh"}`}>
       <AppHeader homeHref="/app" notifications={<NotificationBell />} />

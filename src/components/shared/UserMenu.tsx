@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { CircleHelp, Folder, LogOut, ShieldCheck, User, Undo2, Sparkles } from 'lucide-react';
+import { CircleHelp, Folder, LibraryBig, LogOut, ShieldCheck, User, Undo2, Sparkles } from 'lucide-react';
 import { useDashboard } from '@/features/chat/hooks/useSpace';
 import { useEntitlement } from '@/features/billing/hooks/useEntitlement';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -72,6 +72,7 @@ export const UserMenu: React.FC = () => {
             <Folder className="mr-2 h-4 w-4" />
             <span>Không gian học tập</span>
           </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => navigate('/library')} className="cursor-pointer font-medium"><LibraryBig className="mr-2 size-4" /><span>Thư viện</span></DropdownMenuItem>
           <DropdownMenuItem onClick={() => navigate('/profile')} className="cursor-pointer font-medium"><User className="mr-2 h-4 w-4" /><span>Thông tin cá nhân</span></DropdownMenuItem>
           <DropdownMenuItem onClick={() => navigate('/plans')} className="cursor-pointer font-medium"><Sparkles className="mr-2 h-4 w-4" /><span>Gói & sử dụng</span></DropdownMenuItem>
           <DropdownMenuItem onClick={() => navigate('/help')} className="cursor-pointer font-medium"><CircleHelp className="mr-2 h-4 w-4" /><span>Trợ giúp</span></DropdownMenuItem>

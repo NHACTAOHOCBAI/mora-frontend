@@ -57,7 +57,7 @@ export function SpaceSettingsPage() {
   const [deleteName, setDeleteName] = useState("");
   const { isSidebarCollapsed, setIsSidebarCollapsed } = useResponsiveSidebar();
   const [selectedDocument, setSelectedDocument] = useState<DocumentResponse | null>(null);
-  const [citationPage, setCitationPage] = useState(1);
+  const [citationPage, setCitationPage] = useState(0);
 
   useEffect(() => {
     if (spaceQuery.data) {
@@ -130,7 +130,7 @@ export function SpaceSettingsPage() {
         </nav>
       </div>
       <div className="flex flex-1 min-h-0 relative">
-        <SpaceSidebar space={space} isSpaceLoading={spaceQuery.isLoading} isSidebarCollapsed={isSidebarCollapsed} setIsSidebarCollapsed={setIsSidebarCollapsed} selectedDocumentId={selectedDocument?.id || null} onSelectDocument={setSelectedDocument} currentUserId={user?.id} />
+        <SpaceSidebar space={space} isSpaceLoading={spaceQuery.isLoading} isSidebarCollapsed={isSidebarCollapsed} setIsSidebarCollapsed={setIsSidebarCollapsed} selectedDocumentId={selectedDocument?.id || null} onSelectDocument={doc => { setCitationPage(0); setSelectedDocument(doc); }} currentUserId={user?.id} />
         <div className="flex flex-1 min-w-0 min-h-0 overflow-hidden bg-muted/50 p-2 sm:p-3 lg:p-5 gap-3 xl:gap-5">
           <section className={`flex-1 min-w-0 min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card max-w-[1200px] mx-auto @container ${selectedDocument ? "hidden lg:flex" : "flex"}`}>
             <SpaceViewFrame

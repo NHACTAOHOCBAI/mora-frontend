@@ -16,7 +16,11 @@ export function useNotificationSocket() {
     const refresh = (dashboard = true) => {
       if (!active) return;
       void cache.invalidateQueries({ queryKey: ["notifications", uid] });
-      if (dashboard) void cache.invalidateQueries({ queryKey: ["dashboard"] });
+      if (dashboard) {
+        void cache.invalidateQueries({ queryKey: ["dashboard"] });
+        void cache.invalidateQueries({ queryKey: ["library", uid] });
+        void cache.invalidateQueries({ queryKey: ["spaces"] });
+      }
     };
     const base = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8080").replace(/\/api\/?$/, "");
     const ws = new Client({

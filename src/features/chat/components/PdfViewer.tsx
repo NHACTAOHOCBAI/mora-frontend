@@ -20,17 +20,37 @@ import 'react-pdf/dist/Page/AnnotationLayer.css';
 import 'react-pdf/dist/Page/TextLayer.css';
 
 
+import { BookmarkPanel, FavoriteButton } from "@/features/library/ReadingTools";
+import { useReading, useReadingProgress } from "@/features/library/library";
+import { AppApiError } from "@/lib/api-error";
+import { useAuth } from "@/features/auth/hooks/useAuth";
+
 // Set up PDF worker
 pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
+
 interface PdfViewerProps {
+  showBookmarks?: boolean;
   documentId: number;
   url: string;
   currentPage: number;
   onPageChange?: (page: number) => void;
 }
 
-export const PdfViewer: React.FC<PdfViewerProps> = ({ documentId, url, currentPage, onPageChange }) => {
+export function PdfViewer(props: PdfViewerProps) {
+  const state = useReading(props.documentId);
+  const { user } = useAuth();
+  if (state.error instanceof AppApiError && [403, 404].includes(state.error.status ?? 0) && user?.role !== "ROLE_ADMIN") {
+    return <p className="p-5 text-sm text-muted-foreground">Tài liệu đã bị xóa hoặc bạn không còn quyền xem.</p>;
+  }
+  if (state.isPending) return <div className="grid h-full place-items-center"><Loader2 className="size-5 animate-spin" /></div>;
+  return <Reader {...props} favorite={state.data?.favorite} resume={state.data?.lastReadPage ?? 1} />;
+}
+
+function Reader({ documentId, url, currentPage: requested, onPageChange, favorite, resume, showBookmarks }:
+  PdfViewerProps & { favorite?: boolean; resume: number }) {
+  const [initialPage] = useState(resume);
+  const currentPage = requested || initialPage;
   const [panel, setPanel] = useState<"outline" | "summary" | null>(null);
   const outlineOpen = panel === "outline";
   const summaryOpen = panel === "summary";
@@ -38,6 +58,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ documentId, url, currentPa
   const summaryId = useId();
   const [numPages, setNumPages] = useState<number | null>(null);
   const [activePage, setActivePage] = useState<number>(1);
+  useReadingProgress(documentId, activePage, favorite === undefined ? null : numPages);
   const [inputPage, setInputPage] = useState<string>('1');
   const [zoomLevel, setZoomLevel] = useState<number>(1.0); // 1.0 = 100% (Fit width)
   const [rotation, setRotation] = useState<number>(0);
@@ -120,6 +141,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ documentId, url, currentPa
   const onDocumentLoadSuccess = ({ numPages }: { numPages: number }) => {
     setNumPages(numPages);
     const initialPage = Math.min(Math.max(currentPage, 1), numPages);
+    lastReportedPageRef.current = initialPage;
     setActivePage(initialPage);
     setInputPage(initialPage.toString());
   };
@@ -316,6 +338,8 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ documentId, url, currentPa
 
         {/* Thanh công cụ Zoom & Xoay */}
         <div className="flex items-center gap-1">
+          {favorite !== undefined && <FavoriteButton id={documentId} favorite={favorite} />}
+          {favorite !== undefined && numPages && <BookmarkPanel id={documentId} page={activePage} initialOpen={showBookmarks} jump={selectReferencedPage} />}
           <Button
             variant="ghost"
             size="icon"

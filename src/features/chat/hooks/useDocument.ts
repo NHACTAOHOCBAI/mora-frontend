@@ -9,6 +9,7 @@ export const useUploadDocument = () => {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['space', variables.spaceId] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['library'] });
     },
   });
 };
@@ -20,6 +21,7 @@ export const useDeleteDocument = () => {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['space', variables.spaceId] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['library'] });
     },
   });
 };
