@@ -36,7 +36,7 @@ type CreateValues = z.infer<typeof createSchema>;
 interface CreateSpaceDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onCreated: () => void;
+  onCreated: (id:number) => void;
   returnFocus: RefObject<HTMLElement | null>;
 }
 export function CreateSpaceDialog({
@@ -84,9 +84,9 @@ export function CreateSpaceDialog({
   const submit = form.handleSubmit((values) => {
     form.clearErrors("root");
     create.mutate(values, {
-      onSuccess: () => {
+      onSuccess: (space) => {
         form.reset();
-        onCreated();
+        onCreated(space.id);
         onOpenChange(false);
         toast.success("Đã tạo không gian học tập");
       },

@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Camera } from "lucide-react";
+import { Camera, Check } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -60,8 +60,8 @@ export function Profile({ user }: { user: UserResponse }) {
   return (
     <Panel title="Hồ sơ" description="Tên và ảnh đại diện hiển thị với các thành viên trong Space.">
       <Unsaved dirty={isDirty || !!choice} />
-      <div className="flex flex-wrap items-center gap-4">
-        <div className="grid size-20 place-items-center overflow-hidden rounded-full bg-muted text-xl font-semibold">
+      <div className="flex items-center gap-4">
+        <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-xl font-semibold">
           {user.avatarUrl ? (
             <img className="size-full object-cover" alt="Ảnh đại diện" src={user.avatarUrl} />
           ) : (
@@ -155,30 +155,30 @@ export function Profile({ user }: { user: UserResponse }) {
             </span>
           )}
         </label>
-        <div>
-          <p className="font-medium">Email</p>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
-            <span className="break-all">{user.email}</span>
-            <Link
-              to="/profile?tab=security"
-              className="type-meta rounded-full bg-muted px-2 py-1 hover:underline"
-            >
-              {user.emailVerifiedAt ? "Đã xác thực" : "Chưa xác thực"}
-            </Link>
+        {isDirty && (
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={change.isPending || !isValid}>Lưu thay đổi</Button>
+            <Button type="button" variant="ghost" disabled={change.isPending} onClick={() => form.reset()}>Hủy</Button>
           </div>
-        </div>
-        <p className="type-meta text-muted-foreground">Tham gia ngày {date(user.createdAt)}</p>
-        <div className="flex justify-end gap-2">
-          {isDirty && (
-            <Button type="button" variant="ghost" disabled={change.isPending} onClick={() => form.reset()}>
-              Hủy
-            </Button>
-          )}
-          <Button type="submit" disabled={change.isPending || !isDirty || !isValid}>
-            Lưu thay đổi
-          </Button>
-        </div>
+        )}
       </form>
+      <dl className="space-y-3">
+        <div className="grid gap-1 sm:grid-cols-[8rem_1fr] sm:items-baseline">
+          <dt className="text-muted-foreground">Email</dt>
+          <dd className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="break-all">{user.email}</span>
+            {user.emailVerifiedAt ? (
+              <span className="type-meta inline-flex items-center gap-1 text-muted-foreground"><Check className="size-4" aria-hidden/>Đã xác thực</span>
+            ) : (
+              <Link to="/profile?tab=security" className="type-meta underline underline-offset-4">Xác thực email</Link>
+            )}
+          </dd>
+        </div>
+        <div className="grid gap-1 sm:grid-cols-[8rem_1fr]">
+          <dt className="text-muted-foreground">Ngày tham gia</dt>
+          <dd>{date(user.createdAt)}</dd>
+        </div>
+      </dl>
     </Panel>
   );
 }

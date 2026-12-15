@@ -1,3 +1,5 @@
+import {recordPage} from "@/features/onboarding/useOnboarding";
+import {useQueryClient as useGuideCache} from "@tanstack/react-query";
 import React, { useState, useEffect, useRef, useCallback, useId } from 'react';
 import { Document, Page, pdfjs } from 'react-pdf';
 import {
@@ -31,6 +33,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.vers
 
 interface PdfViewerProps {
   showBookmarks?: boolean;
+  citationTarget?: {documentId:number;page:number;messageId:number};
   documentId: number;
   url: string;
   currentPage: number;
@@ -47,8 +50,20 @@ export function PdfViewer(props: PdfViewerProps) {
   return <Reader {...props} favorite={state.data?.favorite} resume={state.data?.lastReadPage ?? 1} />;
 }
 
-function Reader({ documentId, url, currentPage: requested, onPageChange, favorite, resume, showBookmarks }:
+function Reader({ citationTarget, documentId, url, currentPage: requested, onPageChange, favorite, resume, showBookmarks }:
   PdfViewerProps & { favorite?: boolean; resume: number }) {
+  const [activePage, setActivePage] = useState<number>(1);
+  const guideCache=useGuideCache();
+  const [rendered,setRendered]=useState<number[]>([]);
+  const recorded=useRef(new Set<string>());
+  useEffect(()=>{
+    if(!rendered.includes(activePage))return;
+    const target=citationTarget?.documentId===documentId && citationTarget.page===activePage?citationTarget:undefined;
+    const key=target?target.messageId+":"+activePage:"opened";
+    if(recorded.current.has(key))return;
+    recorded.current.add(key);
+    void recordPage(documentId,target?.messageId,target?.page).then(()=>guideCache.invalidateQueries({queryKey:["onboarding"]})).catch(()=>recorded.current.delete(key));
+  },[activePage,rendered,citationTarget,documentId,guideCache]);
   const [initialPage] = useState(resume);
   const currentPage = requested || initialPage;
   const [panel, setPanel] = useState<"outline" | "summary" | null>(null);
@@ -57,7 +72,7 @@ function Reader({ documentId, url, currentPage: requested, onPageChange, favorit
   const outlineId = useId();
   const summaryId = useId();
   const [numPages, setNumPages] = useState<number | null>(null);
-  const [activePage, setActivePage] = useState<number>(1);
+
   useReadingProgress(documentId, activePage, favorite === undefined ? null : numPages);
   const [inputPage, setInputPage] = useState<string>('1');
   const [zoomLevel, setZoomLevel] = useState<number>(1.0); // 1.0 = 100% (Fit width)
@@ -459,6 +474,7 @@ function Reader({ documentId, url, currentPage: requested, onPageChange, favorit
                   className="flex min-w-full w-max justify-center bg-white"
                 >
                   <Page
+                    onRenderSuccess={()=>setRendered(previous=>previous.includes(pageNum)?previous:[...previous,pageNum])}
                     pageNumber={pageNum}
                     width={basePageWidth}
                     scale={zoomLevel}

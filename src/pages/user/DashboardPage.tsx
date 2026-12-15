@@ -1,7 +1,8 @@
+import { Guide } from "@/features/onboarding/Guide";
 import { ErrorView } from "@/components/shared/ErrorView";
 import { LibraryBig, WifiOff, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Plus,
   Folder,
@@ -47,6 +48,8 @@ const SPACES_PER_PAGE = 9;
 
 export function DashboardPage() {
   const { user } = useAuth();
+  const navigate=useNavigate();
+  const [guideCreate,setGuideCreate]=useState(false);
   const [params] = useSearchParams();
   const invitationId = Number(params.get("invitationId"));
   const spaces = useSpaces();
@@ -195,6 +198,7 @@ export function DashboardPage() {
           </div>
         </section>
       ) : null}
+      {spaces.data && <Guide spaces={spaces.data} create={()=>{setGuideCreate(true);setCreateOpen(true)}}/>}
       <section className="space-y-4" aria-label="Không gian của bạn">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative min-w-0 flex-1">
@@ -400,8 +404,9 @@ export function DashboardPage() {
       </section>
       <CreateSpaceDialog
         open={createOpen}
-        onOpenChange={setCreateOpen}
-        onCreated={() => {
+        onOpenChange={open=>{setCreateOpen(open);if(!open)setGuideCreate(false)}}
+        onCreated={id => {
+          if(guideCreate) navigate("/space/"+id);
           setSearch("");
           setPage(1);
         }}

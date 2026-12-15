@@ -23,21 +23,21 @@ export function ProfilePage() {
   const [tab, label, Icon, Section] = tabs.find(([id]) => id === params.get("tab")) ?? tabs[0];
   if (!user) return null;
   return (
-    <main className="mx-auto w-full max-w-5xl p-4 sm:p-6 md:p-8">
+    <main className="mx-auto w-full max-w-6xl p-4 sm:p-6 md:p-8">
       <h1 className="type-page-title mb-6">Cài đặt tài khoản</h1>
       {localStorage.getItem("originalToken") ? (
         <p className="type-body">Hãy quay lại tài khoản gốc để quản lý cài đặt của bạn.</p>
       ) : (
-        <div className="grid items-start gap-5 md:grid-cols-[220px_minmax(0,1fr)] md:gap-8">
-          <nav className="hidden space-y-1 md:block" aria-label="Cài đặt tài khoản">
+        <div className="grid rounded-2xl border bg-card md:grid-cols-[200px_minmax(0,1fr)]">
+          <nav className="hidden space-y-1 p-3 md:block md:border-r" aria-label="Cài đặt tài khoản">
             {tabs.map(([id, name, ItemIcon]) => (
               <Link
                 key={id}
                 aria-current={tab === id ? "page" : undefined}
                 to={id === "profile" ? "/profile" : "/profile?tab=" + id}
                 className={cn(
-                  "type-body flex h-11 items-center gap-3 rounded-xl px-3 transition-colors hover:bg-muted",
-                  tab === id ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground",
+                  "relative flex h-11 items-center gap-2 rounded-lg text-sm px-3 transition-colors hover:bg-muted",
+                  tab === id ? "bg-muted font-semibold before:absolute before:-left-3 before:h-6 before:w-0.5 before:rounded-full before:bg-primary" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 <ItemIcon className="size-4" />
@@ -45,7 +45,7 @@ export function ProfilePage() {
               </Link>
             ))}
           </nav>
-          <div className="md:hidden">
+          <div className="px-4 pt-4 md:hidden">
             <Select value={tab} onValueChange={(id) => id && setParams(id === "profile" ? {} : { tab: id })}>
               <SelectTrigger className="min-h-11 w-full" aria-label="Mục cài đặt">
                 <Icon />
@@ -60,7 +60,7 @@ export function ProfilePage() {
               </SelectContent>
             </Select>
           </div>
-          <div className="min-w-0 space-y-5 [&_button]:max-md:min-h-11">
+          <div className="min-w-0 space-y-8 p-4 sm:p-6 lg:p-8 [&_button]:max-md:min-h-11">
             <Section key={user.id} user={user} />
           </div>
         </div>

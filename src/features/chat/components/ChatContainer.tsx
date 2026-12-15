@@ -52,7 +52,7 @@ interface MemoizedMessageItemProps {
   isGroupStart: boolean;
   isGroupEnd: boolean;
   copiedId: number | null;
-  onCitationClick: (pageNumber: number, documentId?: number) => void;
+  onCitationClick: (pageNumber: number, documentId?: number, messageId?: number) => void;
   handleCopyText: (id: number, text: string) => void;
   pendingStatus?: string;
 }
@@ -327,7 +327,7 @@ const MemoizedMessageItem = React.memo(
                           )}
                           <PopoverClose
                             render={<Button type="button" size="sm" className="mt-3 w-full" />}
-                            onClick={() => onCitationClick(citation.pageNumber, docId)}
+                            onClick={() => onCitationClick(citation.pageNumber, docId,message.id)}
                           >
                             <FileText className="size-3.5" />
                             Mở trang trong PDF
@@ -374,7 +374,8 @@ interface ChatContainerProps {
   isLoading: boolean;
   pendingAiChats?: PendingAiChat[];
   aiProgressAvailable?: boolean;
-  onCitationClick: (pageNumber: number, documentId?: number) => void;
+  draft?: {text:string};
+  onCitationClick: (pageNumber: number, documentId?: number, messageId?: number) => void;
   selectedDocCount?: number;
   totalDocCount?: number;
   currentUserId?: number;
@@ -402,6 +403,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
   isLoading,
   pendingAiChats = [],
   aiProgressAvailable = true,
+  draft,
   onCitationClick,
   selectedDocCount = 0,
   totalDocCount = 0,
@@ -415,6 +417,8 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
   onToggleAllDocuments,
 }) => {
   const [inputValue, setInputValue] = useState("");
+  const [previousDraft,setPreviousDraft]=useState<typeof draft>();
+  if(draft && previousDraft!==draft){setPreviousDraft(draft);setInputValue(draft.text);}
   const [mode, setMode] = useState<"ai" | "group">("ai");
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [showAiSuggestion, setShowAiSuggestion] = useState(false);
