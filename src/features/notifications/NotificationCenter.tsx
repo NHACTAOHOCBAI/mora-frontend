@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Bell, CheckCheck, ListFilter, Loader2, WifiOff, X } from "lucide-react";
+import { Settings, ArrowRight, Bell, CheckCheck, ListFilter, Loader2, WifiOff, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -39,6 +39,8 @@ function NotificationHeader({ count, close }: Props & { count: number }) {
         {!close && <p className="type-body-relaxed mt-2 text-muted-foreground">Theo dõi hoạt động trong không gian học tập của bạn.</p>}
       </div>
       <div className="flex items-center">
+        <Link to="/profile?tab=notifications" onClick={close} aria-label="Cài đặt thông báo" title="Cài đặt thông báo"
+          className="mr-1 grid size-11 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"><Settings className="size-4" /></Link>
         {close && !count ? null : close && !mobile ? (
           <Tooltip>
             <TooltipTrigger render={action} />

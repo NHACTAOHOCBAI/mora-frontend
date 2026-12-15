@@ -1,3 +1,5 @@
+import { account } from "@/features/settings/account";
+import { toast } from "sonner";
 import { useSyncExternalStore } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { authApi } from "../services/auth-api";
@@ -14,6 +16,7 @@ export const useAuth = () => {
     queryFn: ({ signal }) => authApi.getCurrentUser(signal),
     enabled: !!session.token,
     retry: false,
+    refetchOnWindowFocus: "always",
     staleTime: 1000 * 60 * 5,
   });
   const loginMutation = useMutation({
@@ -28,7 +31,10 @@ export const useAuth = () => {
     mutationFn: authApi.acceptLegalDocuments,
     onSuccess: data => queryClient.setQueryData(["currentUser", session.revision], data),
   });
-  const logout = (returnTo?: string) => {
+  const logout = (returnTo?: string, revoked = false) => {
+    if (session.token && !revoked) {
+      void account.logout(session.token).catch(() => toast.warning("Đã đăng xuất trên máy này. Không thể xác nhận thu hồi phiên trên máy chủ."));
+    }
     clearReturnTo();
     if (returnTo) rememberReturnTo(returnTo);
     localStorage.removeItem("originalToken");

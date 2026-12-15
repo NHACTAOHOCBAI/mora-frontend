@@ -1,15 +1,16 @@
 import { Sun, Moon } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { useTheme } from "@/providers/ThemeProvider"
+import { useTheme } from "@/features/settings/useTheme"
 
 export function ThemeToggle() {
-  const { theme, setTheme } = useTheme()
+  const { busy, setTheme } = useTheme()
 
   return (
     <Button
       variant="ghost"
       size="icon"
-      onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+      disabled={busy}
+      onClick={() => setTheme(document.documentElement.classList.contains("dark") ? "light" : "dark")}
       title="Chuyển đổi giao diện"
       className="cursor-pointer"
     >

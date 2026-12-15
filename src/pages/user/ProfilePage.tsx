@@ -1,337 +1,70 @@
-import { toAlias } from "@/lib/utils";
-import React, { useRef, useState, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
+import { Bell, MonitorSmartphone, Palette, ShieldCheck, Sparkles, UserRound } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import { authApi } from "@/features/auth/services/auth-api";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { BorderedCard } from "@/components/shared/BorderedCard";
-import { toast } from "sonner";
-import { getErrorMessage } from "@/lib/api-error";
-import { Loader2, Camera, User, Lock, KeyRound, Check } from "lucide-react";
+import { Profile } from "@/features/settings/Profile";
+import { Security } from "@/features/settings/Security";
+import { Devices } from "@/features/settings/Devices";
+import { Appearance, Billing, Notifications } from "@/features/settings/Preferences";
+import { cn } from "@/lib/utils";
 
-// Form Schema cho thông tin cá nhân
-const profileSchema = z.object({
-  fullName: z.string().min(1, "Họ và tên không được để trống").max(100, "Họ và tên tối đa 100 ký tự"),
-});
+const tabs = [
+  ["profile", "Hồ sơ", UserRound, Profile],
+  ["security", "Bảo mật", ShieldCheck, Security],
+  ["sessions", "Thiết bị", MonitorSmartphone, Devices],
+  ["notifications", "Thông báo", Bell, Notifications],
+  ["appearance", "Giao diện", Palette, Appearance],
+  ["billing", "Gói sử dụng", Sparkles, Billing],
+] as const;
 
-type ProfileFormValues = z.infer<typeof profileSchema>;
-
-// Form Schema cho thay đổi mật khẩu
-const passwordSchema = z.object({
-  oldPassword: z.string().min(1, "Mật khẩu hiện tại là bắt buộc"),
-  newPassword: z.string().min(6, "Mật khẩu mới phải từ 6 ký tự trở lên"),
-  confirmPassword: z.string().min(1, "Vui lòng xác nhận mật khẩu mới"),
-}).refine((data) => data.newPassword === data.confirmPassword, {
-  message: "Mật khẩu xác nhận không trùng khớp",
-  path: ["confirmPassword"],
-});
-
-type PasswordFormValues = z.infer<typeof passwordSchema>;
-
-export const ProfilePage: React.FC = () => {
+export function ProfilePage() {
   const { user } = useAuth();
-  const queryClient = useQueryClient();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [isUploading, setIsUploading] = useState(false);
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  useEffect(() => {
-    if (searchParams.has("tab")) {
-      const next = new URLSearchParams(searchParams);
-      next.delete("tab");
-      setSearchParams(next, { replace: true });
-    }
-  }, [searchParams, setSearchParams]);
-
-  // Hook form cho thông tin cá nhân
-  const {
-    register: registerProfile,
-    handleSubmit: handleSubmitProfile,
-    formState: { errors: profileErrors },
-  } = useForm<ProfileFormValues>({
-    resolver: zodResolver(profileSchema),
-    defaultValues: {
-      fullName: user?.fullName || "",
-    },
-  });
-
-  // Hook form cho thay đổi mật khẩu
-  const {
-    register: registerPassword,
-    handleSubmit: handleSubmitPassword,
-    reset: resetPasswordForm,
-    formState: { errors: passwordErrors },
-  } = useForm<PasswordFormValues>({
-    resolver: zodResolver(passwordSchema),
-  });
-
-  // Mutation cập nhật thông tin cá nhân
-  const updateProfileMutation = useMutation({
-    mutationFn: authApi.updateProfile,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["currentUser"] });
-      toast.success("Cập nhật thông tin cá nhân thành công!");
-    },
-    onError: (err: unknown) => {
-      toast.error(getErrorMessage(err));
-    },
-  });
-
-  // Mutation đổi mật khẩu
-  const changePasswordMutation = useMutation({
-    mutationFn: authApi.changePassword,
-    onSuccess: () => {
-      toast.success("Thay đổi mật khẩu thành công!");
-      resetPasswordForm();
-    },
-    onError: (err: unknown) => {
-      toast.error(getErrorMessage(err));
-    },
-  });
-
-  // Xử lý upload avatar
-  const handleAvatarClick = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    // Giới hạn 5MB
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Dung lượng hình ảnh vượt quá 5MB. Vui lòng chọn tệp nhỏ hơn.");
-      return;
-    }
-
-    // Định dạng hợp lệ
-    const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-    if (!allowedTypes.includes(file.type)) {
-      toast.error("Định dạng tệp không hợp lệ. Chỉ chấp nhận JPG, PNG, WEBP.");
-      return;
-    }
-
-    setIsUploading(true);
-    try {
-      await authApi.uploadAvatar(file);
-      queryClient.invalidateQueries({ queryKey: ["currentUser"] });
-      toast.success("Cập nhật ảnh đại diện thành công!");
-    } catch (err: unknown) {
-      toast.error(getErrorMessage(err));
-    } finally {
-      setIsUploading(false);
-    }
-  };
-
-  const onProfileSubmit = (data: ProfileFormValues) => {
-    updateProfileMutation.mutate(data);
-  };
-
-  const onPasswordSubmit = (data: PasswordFormValues) => {
-    changePasswordMutation.mutate({
-      oldPassword: data.oldPassword,
-      newPassword: data.newPassword,
-    });
-  };
-
+  const [params, setParams] = useSearchParams();
+  const [tab, label, Icon, Section] = tabs.find(([id]) => id === params.get("tab")) ?? tabs[0];
   if (!user) return null;
-
   return (
-    <div className="flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 md:p-8 space-y-6 sm:space-y-8">
-      <div>
-        <h1 className="type-page-title text-foreground">
-          Cài đặt tài khoản
-        </h1>
-        <p className="text-muted-foreground text-sm mt-1">
-          Quản lý thông tin cá nhân và mật khẩu tài khoản.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3 lg:gap-8">
-        {/* Cột trái: Ảnh đại diện & Thông tin chung */}
-        <div className="lg:col-span-1 flex flex-col items-center space-y-6">
-          <div className="w-full bg-card border border-border/80 rounded-xl p-6 flex flex-col items-center text-center">
-            <div className="relative group cursor-pointer" onClick={handleAvatarClick}>
-              <div className="w-32 h-32 rounded-full overflow-hidden border-2 border-primary/20 group-hover:border-primary transition-all duration-300 relative flex items-center justify-center bg-muted">
-                {user.avatarUrl ? (
-                  <img
-                    src={user.avatarUrl}
-                    alt={user.fullName}
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-                ) : (
-                  <span className="text-4xl font-extrabold text-muted-foreground uppercase">
-                    {toAlias(user.fullName || user.email)}
-                  </span>
+    <main className="mx-auto w-full max-w-5xl p-4 sm:p-6 md:p-8">
+      <h1 className="type-page-title mb-6">Cài đặt tài khoản</h1>
+      {localStorage.getItem("originalToken") ? (
+        <p className="type-body">Hãy quay lại tài khoản gốc để quản lý cài đặt của bạn.</p>
+      ) : (
+        <div className="grid items-start gap-5 md:grid-cols-[220px_minmax(0,1fr)] md:gap-8">
+          <nav className="hidden space-y-1 md:block" aria-label="Cài đặt tài khoản">
+            {tabs.map(([id, name, ItemIcon]) => (
+              <Link
+                key={id}
+                aria-current={tab === id ? "page" : undefined}
+                to={id === "profile" ? "/profile" : "/profile?tab=" + id}
+                className={cn(
+                  "type-body flex h-11 items-center gap-3 rounded-xl px-3 transition-colors hover:bg-muted",
+                  tab === id ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground",
                 )}
-                {/* Overlay khi hover */}
-                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center text-white text-xs font-semibold space-y-1">
-                  <Camera className="w-5 h-5 animate-pulse" />
-                  <span>Thay đổi ảnh</span>
-                </div>
-                {/* Spinner khi đang upload */}
-                {isUploading && (
-                  <div className="absolute inset-0 bg-black/70 flex items-center justify-center text-white">
-                    <Loader2 className="w-6 h-6 animate-spin" />
-                  </div>
-                )}
-              </div>
-            </div>
-            <input
-              type="file"
-              ref={fileInputRef}
-              onChange={handleFileChange}
-              accept="image/*"
-              className="hidden"
-            />
-
-            <div className="mt-4 space-y-1 w-full px-4 overflow-hidden">
-              <h3 className="type-section-title text-foreground truncate" title={user.fullName}>{user.fullName}</h3>
-              <p className="text-sm text-muted-foreground truncate" title={user.email}>{user.email}</p>
-            </div>
-
-            <div className="w-full border-t border-border mt-6 pt-4 text-left space-y-3 text-sm">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-muted-foreground shrink-0">Email:</span>
-                <span className="font-medium text-foreground wrap-anywhere" title={user.email}>{user.email}</span>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-muted-foreground shrink-0">Vai trò:</span>
-                <span className="font-semibold text-primary">{user.role === 'ROLE_ADMIN' ? 'Quản trị viên' : 'Học viên'}</span>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-muted-foreground shrink-0">Ngày tham gia:</span>
-                <span className="font-medium text-foreground">
-                  {new Date(user.createdAt).toLocaleDateString("vi-VN")}
-                </span>
-              </div>
-            </div>
+              >
+                <ItemIcon className="size-4" />
+                {name}
+              </Link>
+            ))}
+          </nav>
+          <div className="md:hidden">
+            <Select value={tab} onValueChange={(id) => id && setParams(id === "profile" ? {} : { tab: id })}>
+              <SelectTrigger className="min-h-11 w-full" aria-label="Mục cài đặt">
+                <Icon />
+                <SelectValue className="flex-1">{label}</SelectValue>
+              </SelectTrigger>
+              <SelectContent alignItemWithTrigger={false}>
+                {tabs.map(([id, name]) => (
+                  <SelectItem className="min-h-11" key={id} value={id}>
+                    {name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="min-w-0 space-y-5 [&_button]:max-md:min-h-11">
+            <Section key={user.id} user={user} />
           </div>
         </div>
-
-        {/* Cột phải: Cấu hình thông tin & đổi mật khẩu */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Card 1: Cập nhật họ tên */}
-          <BorderedCard
-            title="Thông tin cơ bản"
-            description="Thay đổi họ và tên hiển thị trên tài khoản của bạn."
-            icon={<User className="w-5 h-5 text-primary" />}
-          >
-            <form onSubmit={handleSubmitProfile(onProfileSubmit)} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="type-form-label text-muted-foreground">
-                  Họ và tên
-                </label>
-                <Input
-                  type="text"
-                  placeholder="Nhập họ và tên đầy đủ..."
-                  {...registerProfile("fullName")}
-                />
-                {profileErrors.fullName && (
-                  <p className="text-xs text-destructive font-medium">
-                    {profileErrors.fullName.message}
-                  </p>
-                )}
-              </div>
-              <div className="flex justify-end">
-                <Button type="submit" disabled={updateProfileMutation.isPending} className="font-semibold flex items-center gap-1.5 cursor-pointer">
-                  {updateProfileMutation.isPending ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Đang lưu...
-                    </>
-                  ) : (
-                    <>
-                      <Check className="w-4 h-4" />
-                      Lưu thông tin
-                    </>
-                  )}
-                </Button>
-              </div>
-            </form>
-          </BorderedCard>
-
-          {/* Card 2: Đổi mật khẩu */}
-          <BorderedCard
-            title="Thay đổi mật khẩu"
-            description="Đảm bảo mật khẩu của bạn có độ dài tối thiểu 6 ký tự để giữ tài khoản an toàn."
-            icon={<Lock className="w-5 h-5 text-primary" />}
-          >
-            <form onSubmit={handleSubmitPassword(onPasswordSubmit)} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="type-form-label text-muted-foreground">
-                  Mật khẩu hiện tại
-                </label>
-                <Input
-                  type="password"
-                  placeholder="••••••••"
-                  {...registerPassword("oldPassword")}
-                />
-                {passwordErrors.oldPassword && (
-                  <p className="text-xs text-destructive font-medium">
-                    {passwordErrors.oldPassword.message}
-                  </p>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="type-form-label text-muted-foreground">
-                    Mật khẩu mới
-                  </label>
-                  <Input
-                    type="password"
-                    placeholder="••••••••"
-                    {...registerPassword("newPassword")}
-                  />
-                  {passwordErrors.newPassword && (
-                    <p className="text-xs text-destructive font-medium">
-                      {passwordErrors.newPassword.message}
-                    </p>
-                  )}
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="type-form-label text-muted-foreground">
-                    Xác nhận mật khẩu mới
-                  </label>
-                  <Input
-                    type="password"
-                    placeholder="••••••••"
-                    {...registerPassword("confirmPassword")}
-                  />
-                  {passwordErrors.confirmPassword && (
-                    <p className="text-xs text-destructive font-medium">
-                      {passwordErrors.confirmPassword.message}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex justify-end pt-2">
-                <Button type="submit" disabled={changePasswordMutation.isPending} className="font-semibold flex items-center gap-1.5 cursor-pointer">
-                  {changePasswordMutation.isPending ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Đang đổi...
-                    </>
-                  ) : (
-                    <>
-                      <KeyRound className="w-4 h-4" />
-                      Đổi mật khẩu
-                    </>
-                  )}
-                </Button>
-              </div>
-            </form>
-          </BorderedCard>
-        </div>
-      </div>
-    </div>
+      )}
+    </main>
   );
-};
+}

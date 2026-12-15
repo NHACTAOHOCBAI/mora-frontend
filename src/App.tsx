@@ -6,14 +6,14 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 
 function App() {
   return (
-    <ThemeProvider defaultTheme="light" storageKey="mora-theme">
+    <QueryProvider>
       <TooltipProvider>
-        <QueryProvider>
+        <ThemeProvider>
           <AppRoutes />
           <Toaster />
-        </QueryProvider>
+        </ThemeProvider>
       </TooltipProvider>
-    </ThemeProvider>
+    </QueryProvider>
   )
 }
 

@@ -7,6 +7,7 @@ import { Loader2 } from 'lucide-react';
 // Lazy loading các trang
 const NotFoundPage = lazy(() => import('@/pages/errors/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
 const ForgotPasswordPage = lazy(() => import('@/pages/auth/ForgotPasswordPage').then(m => ({ default: m.ForgotPasswordPage })));
+const VerifyEmailPage = lazy(() => import('@/pages/auth/VerifyEmailPage'));
 const ResetPasswordPage = lazy(() => import('@/pages/auth/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })));
 const LoginPage = lazy(() => import('@/pages/auth/LoginPage').then(m => ({ default: m.LoginPage })));
 const RegisterPage = lazy(() => import('@/pages/auth/RegisterPage').then(m => ({ default: m.RegisterPage })));
@@ -58,6 +59,7 @@ const router = createBrowserRouter([{
     element: <PublicLayout />,
     children: [
       { path: '/forgot-password', element: <Suspense fallback={<LoadingFallback />}><ForgotPasswordPage /></Suspense> },
+      { path: '/verify-email', element: <Suspense fallback={<LoadingFallback />}><VerifyEmailPage /></Suspense> },
       { path: '/reset-password', element: <Suspense fallback={<LoadingFallback />}><ResetPasswordPage /></Suspense> },
     ],
   },

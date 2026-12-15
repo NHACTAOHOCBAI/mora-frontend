@@ -1,6 +1,6 @@
 import { useAuthRedirect } from "@/features/auth/hooks/useAuthRedirect";
 import React from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Link } from "react-router-dom";
@@ -29,7 +29,7 @@ const registerSchema = z
     password: z
       .string()
       .min(6, "Mật khẩu phải chứa ít nhất 6 ký tự")
-      .max(100, "Mật khẩu không được quá 100 ký tự"),
+      .refine(value => new TextEncoder().encode(value).length <= 72, "Mật khẩu không được vượt quá 72 byte UTF-8"),
     confirmPassword: z.string().min(1, "Vui lòng xác nhận lại mật khẩu"),
     acceptsTerms: z.boolean().refine(Boolean, "Bạn cần đồng ý Điều khoản sử dụng"),
     acceptsPrivacy: z.boolean().refine(Boolean, "Bạn cần đồng ý Chính sách quyền riêng tư"),
@@ -49,7 +49,7 @@ export const RegisterPage: React.FC = () => {
     register,
     handleSubmit,
     setValue,
-    watch,
+    control,
     formState: { errors },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
@@ -63,6 +63,8 @@ export const RegisterPage: React.FC = () => {
     },
   });
 
+  const [acceptsTerms, acceptsPrivacy] = useWatch({ control, name: ["acceptsTerms", "acceptsPrivacy"] });
+
   const onSubmit = async (data: RegisterFormValues) => {
     try {
       await registerUser({
@@ -72,7 +74,7 @@ export const RegisterPage: React.FC = () => {
         acceptsTerms: data.acceptsTerms,
         acceptsPrivacy: data.acceptsPrivacy,
       });
-      toast.success("Đăng ký tài khoản thành công! Hãy đăng nhập.");
+      toast.success("Đăng ký thành công! Sau khi đăng nhập, bạn có thể xác thực email trong Cài đặt tài khoản.");
     } catch (err: unknown) {
       toast.error(getErrorMessage(err));
     }
@@ -188,12 +190,12 @@ export const RegisterPage: React.FC = () => {
 
           <div className="space-y-3 pt-1 text-sm text-muted-foreground">
             <label className="flex items-start gap-2.5 cursor-pointer">
-              <Checkbox className="mt-0.5" disabled={isRegistering} checked={watch("acceptsTerms")} onCheckedChange={(checked) => setValue("acceptsTerms", checked === true, { shouldValidate: true })} />
+              <Checkbox className="mt-0.5" disabled={isRegistering} checked={acceptsTerms} onCheckedChange={(checked) => setValue("acceptsTerms", checked === true, { shouldValidate: true })} />
               <span>Tôi đồng ý với <Link to="/terms" className="font-medium text-foreground underline underline-offset-4">Điều khoản sử dụng</Link>.</span>
             </label>
             {errors.acceptsTerms && <span className="block text-xs text-destructive font-medium">{errors.acceptsTerms.message}</span>}
             <label className="flex items-start gap-2.5 cursor-pointer">
-              <Checkbox className="mt-0.5" disabled={isRegistering} checked={watch("acceptsPrivacy")} onCheckedChange={(checked) => setValue("acceptsPrivacy", checked === true, { shouldValidate: true })} />
+              <Checkbox className="mt-0.5" disabled={isRegistering} checked={acceptsPrivacy} onCheckedChange={(checked) => setValue("acceptsPrivacy", checked === true, { shouldValidate: true })} />
               <span>Tôi đã đọc và đồng ý với <Link to="/privacy" className="font-medium text-foreground underline underline-offset-4">Chính sách quyền riêng tư</Link>.</span>
             </label>
             {errors.acceptsPrivacy && <span className="block text-xs text-destructive font-medium">{errors.acceptsPrivacy.message}</span>}

@@ -7,6 +7,7 @@ export interface UserResponse {
   avatarUrl?: string;
   role: Role;
   active: boolean;
+  emailVerifiedAt?: string;
   createdAt: string;
   updatedAt: string;
   termsAcceptedVersion?: string;
