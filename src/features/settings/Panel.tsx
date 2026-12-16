@@ -14,7 +14,7 @@ export function Panel({
   children: ReactNode;
 }) {
   return (
-    <section className="type-body w-full min-w-0 max-w-2xl space-y-5 [overflow-wrap:anywhere]">
+    <section className="type-body w-full min-w-0 space-y-4 [overflow-wrap:anywhere]">
       <div>
         <h2 className="type-section-title">{title}</h2>
         {description && <p className="mt-1 text-muted-foreground">{description}</p>}

@@ -31,20 +31,17 @@ export function Devices() {
     },
   });
   return (
-    <Panel
-      title="Thiết bị đăng nhập"
-      description="Tên thiết bị được ước tính từ trình duyệt. Hoạt động gần nhất có thể chậm vài phút."
-    >
+    <Panel title="Thiết bị đăng nhập">
       {list.isPending ? (
         "Đang tải…"
       ) : !list.data ? (
         <Retry retry={list.refetch} />
       ) : (
-        <ul className="divide-y">
+        <ul className="space-y-5">
           {[...list.data]
             .sort((a, b) => Number(b.current) - Number(a.current))
             .map((item) => (
-              <li className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0" key={item.id}>
+              <li className="flex flex-wrap items-center justify-between gap-3" key={item.id}>
                 <div className="space-y-1">
                   <p className="font-medium">
                     {item.impersonation ? "Hỗ trợ quản trị · " : ""}

@@ -14,7 +14,7 @@ export function Notifications() {
   return (
     <Panel
       title="Thông báo trong ứng dụng"
-      description="Tắt một nhóm để ngừng nhận thông báo mới. Lịch sử cũ vẫn được giữ lại."
+      description="Tắt một nhóm để ngừng nhận thông báo mới từ nhóm đó."
     >
       {!data ? (
         query.isPending ? (
@@ -24,11 +24,11 @@ export function Notifications() {
         )
       ) : (
         <>
-          <div className="divide-y">
+          <div className="grid gap-1">
             {(Object.keys(groups) as (keyof typeof groups)[]).map((id) => (
               <label
                 key={id}
-                className="flex min-h-14 cursor-pointer items-center justify-between gap-4 py-2"
+                className="flex min-h-12 cursor-pointer items-center justify-between gap-4 py-2"
               >
                 {groups[id]}
                 <Switch.Root
@@ -65,7 +65,7 @@ export function Appearance() {
   const { theme, setTheme, busy } = useTheme();
   const { query } = usePreferences();
   return (
-    <Panel title="Giao diện" description="Chọn cách Mora hiển thị trên các thiết bị của bạn.">
+    <Panel title="Chế độ màu">
       {query.isError ? (
         <Retry retry={query.refetch} />
       ) : (
@@ -149,7 +149,7 @@ function Meter({ title, used, total }: { title: string; used: number; total: num
 export function Billing() {
   const { data, isPending, refetch } = useEntitlement();
   return (
-    <Panel title="Gói sử dụng">
+    <Panel title={data?.planName ?? "Gói sử dụng"}>
       {!data ? (
         isPending ? (
           "Đang tải…"
@@ -159,16 +159,12 @@ export function Billing() {
       ) : (
         <>
           <div>
-            <h3 className="type-card-title">{data.planName}</h3>
             <p className="text-muted-foreground">
               Chu kỳ {date(data.periodStartedAt)} – {date(data.periodEndsAt)}
             </p>
             {data.scheduledPlan && <p>Chuyển sang {data.scheduledPlan} vào chu kỳ sau.</p>}
           </div>
           <Meter title="Token AI" used={data.tokensUsed} total={data.tokenLimit} />
-          <p className="type-meta text-muted-foreground">
-            Còn {data.tokensRemaining.toLocaleString("vi-VN")} token trong chu kỳ này.
-          </p>
           <Meter title="Space sở hữu" used={data.ownedSpaces} total={data.maxOwnedSpaces} />
           <Button render={<Link to="/plans" />}>Quản lý gói</Button>
         </>

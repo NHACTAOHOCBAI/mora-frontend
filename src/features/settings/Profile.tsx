@@ -2,10 +2,10 @@ import { useState, useRef, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Camera, Check } from "lucide-react";
+import { Camera } from "lucide-react";
 import { toast } from "sonner";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
@@ -58,45 +58,79 @@ export function Profile({ user }: { user: UserResponse }) {
   const pick = () => input.current?.click();
   const remove = choice === "remove";
   return (
-    <Panel title="Hồ sơ" description="Tên và ảnh đại diện hiển thị với các thành viên trong Space.">
+    <>
       <Unsaved dirty={isDirty || !!choice} />
-      <div className="flex items-center gap-4">
-        <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-xl font-semibold">
-          {user.avatarUrl ? (
-            <img className="size-full object-cover" alt="Ảnh đại diện" src={user.avatarUrl} />
-          ) : (
-            toAlias(user.fullName)
-          )}
-        </div>
-        <div>
-          <div className="flex flex-wrap gap-2">
-            <Button disabled={change.isPending} variant="outline" onClick={pick}>
-              <Camera />
-              Đổi ảnh
-            </Button>
-            {user.avatarUrl && (
-              <Button disabled={change.isPending} variant="ghost" onClick={() => setChoice("remove")}>
-                Gỡ ảnh
+      <Panel title="Thông tin hiển thị">
+        <div className="flex items-start gap-3 sm:items-center sm:gap-4">
+          <Avatar className="size-14 sm:size-16">
+            <AvatarImage alt="Ảnh đại diện" src={user.avatarUrl ?? undefined} />
+            <AvatarFallback className="text-lg font-semibold">{toAlias(user.fullName)}</AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <div className="flex flex-wrap gap-2">
+              <Button disabled={change.isPending} variant="outline" onClick={pick}>
+                <Camera />
+                Đổi ảnh
               </Button>
-            )}
+              {user.avatarUrl && (
+                <Button disabled={change.isPending} variant="ghost" onClick={() => setChoice("remove")}>
+                  Gỡ ảnh
+                </Button>
+              )}
+            </div>
+            <p className="type-meta mt-2 text-muted-foreground">JPG, PNG hoặc WebP · Tối đa 5 MB</p>
           </div>
-          <p className="type-meta mt-2 text-muted-foreground">JPG, PNG hoặc WebP · Tối đa 5 MB</p>
+          <input
+            ref={input}
+            hidden
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              if (file.size > 5242880 || !["image/jpeg", "image/png", "image/webp"].includes(file.type))
+                return toast.error("Chọn ảnh JPG, PNG hoặc WebP tối đa 5 MB.");
+              setChoice({ file, url: URL.createObjectURL(file) });
+            }}
+          />
         </div>
-        <input
-          ref={input}
-          hidden
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (!file) return;
-            if (file.size > 5242880 || !["image/jpeg", "image/png", "image/webp"].includes(file.type))
-              return toast.error("Chọn ảnh JPG, PNG hoặc WebP tối đa 5 MB.");
-            setChoice({ file, url: URL.createObjectURL(file) });
-          }}
-        />
-      </div>
+        <form className="space-y-4" onSubmit={form.handleSubmit((data) => change.mutate(data))}>
+          <label className="grid gap-2 font-medium">
+            Họ và tên
+            <Input
+              autoComplete="name"
+              className="h-11 font-normal"
+              readOnly={change.isPending}
+              aria-invalid={!!errors.fullName}
+              {...form.register("fullName")}
+            />
+            {errors.fullName && (
+              <span role="alert" className="text-destructive">
+                {errors.fullName.message}
+              </span>
+            )}
+          </label>
+          {isDirty && (
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" disabled={change.isPending || !isValid}>Lưu thay đổi</Button>
+              <Button type="button" variant="ghost" disabled={change.isPending} onClick={() => form.reset()}>Hủy</Button>
+            </div>
+          )}
+        </form>
+      </Panel>
+      <Panel title="Thông tin tài khoản">
+        <dl className="space-y-3">
+          <div className="grid gap-1 sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-baseline sm:gap-4">
+            <dt className="text-muted-foreground">Email</dt>
+            <dd className="min-w-0">{user.email}</dd>
+          </div>
+          <div className="grid gap-1 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-4">
+            <dt className="text-muted-foreground">Ngày tham gia</dt>
+            <dd>{date(user.createdAt)}</dd>
+          </div>
+        </dl>
+      </Panel>
       <Dialog
         open={!!choice}
         onOpenChange={(open) => {
@@ -139,46 +173,6 @@ export function Profile({ user }: { user: UserResponse }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <form className="space-y-5" onSubmit={form.handleSubmit((data) => change.mutate(data))}>
-        <label className="grid gap-2 font-medium">
-          Họ và tên
-          <Input
-            autoComplete="name"
-            className="h-11 font-normal"
-            readOnly={change.isPending}
-            aria-invalid={!!errors.fullName}
-            {...form.register("fullName")}
-          />
-          {errors.fullName && (
-            <span role="alert" className="text-destructive">
-              {errors.fullName.message}
-            </span>
-          )}
-        </label>
-        {isDirty && (
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={change.isPending || !isValid}>Lưu thay đổi</Button>
-            <Button type="button" variant="ghost" disabled={change.isPending} onClick={() => form.reset()}>Hủy</Button>
-          </div>
-        )}
-      </form>
-      <dl className="space-y-3">
-        <div className="grid gap-1 sm:grid-cols-[8rem_1fr] sm:items-baseline">
-          <dt className="text-muted-foreground">Email</dt>
-          <dd className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="break-all">{user.email}</span>
-            {user.emailVerifiedAt ? (
-              <span className="type-meta inline-flex items-center gap-1 text-muted-foreground"><Check className="size-4" aria-hidden/>Đã xác thực</span>
-            ) : (
-              <Link to="/profile?tab=security" className="type-meta underline underline-offset-4">Xác thực email</Link>
-            )}
-          </dd>
-        </div>
-        <div className="grid gap-1 sm:grid-cols-[8rem_1fr]">
-          <dt className="text-muted-foreground">Ngày tham gia</dt>
-          <dd>{date(user.createdAt)}</dd>
-        </div>
-      </dl>
-    </Panel>
+    </>
   );
 }

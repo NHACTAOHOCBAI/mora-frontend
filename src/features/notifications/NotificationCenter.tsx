@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Settings, ArrowRight, Bell, CheckCheck, ListFilter, Loader2, WifiOff, X } from "lucide-react";
+import { ArrowRight, Bell, CheckCheck, ListFilter, Loader2, WifiOff, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -30,7 +30,7 @@ function NotificationHeader({ count, close }: Props & { count: number }) {
     </Button>
   );
   return (
-    <header className={cn("flex shrink-0 flex-wrap justify-between gap-2", close ? "items-center px-4 pt-2 md:pt-4" : "items-start")}>
+    <header className={cn("flex shrink-0 flex-wrap justify-between gap-2", close ? "min-h-12 items-center px-4 py-1" : "items-start")}>
       <div>
         <Heading className={close ? "type-card-title flex items-center gap-2" : "type-page-title"}>
           Thông báo
@@ -39,8 +39,6 @@ function NotificationHeader({ count, close }: Props & { count: number }) {
         {!close && <p className="type-body-relaxed mt-2 text-muted-foreground">Theo dõi hoạt động trong không gian học tập của bạn.</p>}
       </div>
       <div className="flex items-center">
-        <Link to="/profile?tab=notifications" onClick={close} aria-label="Cài đặt thông báo" title="Cài đặt thông báo"
-          className="mr-1 grid size-11 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"><Settings className="size-4" /></Link>
         {close && !count ? null : close && !mobile ? (
           <Tooltip>
             <TooltipTrigger render={action} />
@@ -143,7 +141,7 @@ export function NotificationCenter({ close }: Props) {
     <div className={compact ? "flex min-h-0 flex-1 flex-col" : "mx-auto w-full max-w-5xl flex-1 space-y-6 p-4 sm:p-6 md:p-8"}>
       <NotificationHeader count={count} close={close} />
       {compact && !unread && query.isSuccess && !items.length ? (
-        <div className="mt-2 overflow-y-auto border-t md:mt-4">
+        <div className="overflow-y-auto border-t">
           <CompactEmptyState />
         </div>
       ) : <Tabs value={tab} onValueChange={value => setUnread(value === "unread")}

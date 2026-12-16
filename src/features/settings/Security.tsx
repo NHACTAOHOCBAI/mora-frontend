@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/features/auth/hooks/useAuth";
@@ -99,15 +100,13 @@ export function Security({ user }: { user: UserResponse }) {
   return (
     <>
       <Unsaved dirty={isDirty} />
-      <Panel
-        title="Xác thực email"
-        description={
-          user.emailVerifiedAt
-            ? "Đã xác thực ngày " + date(user.emailVerifiedAt)
-            : "Bạn vẫn có thể dùng Mora khi chưa xác thực."
-        }
-      >
-        <p className="break-all">{user.email}</p>
+      <Panel title="Xác thực email">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="min-w-0">{user.email}</span>
+          <Badge variant="secondary">
+            {user.emailVerifiedAt ? "Đã xác thực ngày " + date(user.emailVerifiedAt) : "Chưa xác thực"}
+          </Badge>
+        </div>
         {!user.emailVerifiedAt && (
           <>
             {send.isSuccess && (
