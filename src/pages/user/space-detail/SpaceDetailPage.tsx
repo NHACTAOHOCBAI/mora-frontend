@@ -1,4 +1,3 @@
-import { SpaceGuide } from "@/features/onboarding/Guide";
 import { useResponsiveSidebar } from "@/hooks/use-mobile";
 import { ErrorView } from "@/components/shared/ErrorView";
 import { workspaceError } from "./workspace-error";
@@ -83,8 +82,6 @@ export const SpaceDetailPage: React.FC = () => {
   const [selectedDocument, setSelectedDocument] =
     useState<DocumentResponse | null>(null);
   const [retryError, setRetryError] = useState<unknown>(null);
-  const [citationTarget,setCitationTarget]=useState<{documentId:number;page:number;messageId:number}>();
-  const [draft,setDraft]=useState<{text:string}>();
   const [citationPage, setCitationPage] = useState(0);
   const [showBookmarks, setShowBookmarks] = useState(false);
   // Queries & Mutations
@@ -342,7 +339,6 @@ export const SpaceDetailPage: React.FC = () => {
         history: spaceMessages.map(({ sender, text }) => ({ sender, text })),
         documentIds: selectedDocIdsForAi.length ? selectedDocIdsForAi : undefined,
       });
-      void queryClient.invalidateQueries({queryKey:["onboarding"]});
     } catch (err) {
       terminalStage = "failed";
       toast.error(getErrorMessage(err));
@@ -362,8 +358,7 @@ export const SpaceDetailPage: React.FC = () => {
   };
 
   // Xử lý khi click vào nhãn nguồn trích dẫn
-  const handleCitationClick = (pageNumber: number, documentId?: number, messageId?:number) => {
-    setCitationTarget(documentId && messageId ? {documentId,page:pageNumber,messageId}:undefined);
+  const handleCitationClick = (pageNumber: number, documentId?: number) => {
     if (documentId && space?.documents) {
       const doc = space.documents.find(
         (d: DocumentResponse) => d.id === documentId,
@@ -398,10 +393,6 @@ export const SpaceDetailPage: React.FC = () => {
 
   return (
     <div className="flex flex-1 min-h-0 flex-col overflow-hidden bg-background text-foreground transition-colors duration-200">
-      {space && <SpaceGuide id={space.id} canUpload={space.currentUserRole!=="VIEWER"} ready={!!space.documents?.some(d=>d.status==="READY")} refresh={retrySpace}
-        open={()=>setSelectedDocument(space.documents?.find(d=>d.status==="READY")??null)}
-        ask={()=>{const doc=selectedDocument?.status==="READY"?selectedDocument:space.documents?.find(d=>d.status==="READY");
-          if(doc){setIsStudyOpen(false);setSelectedDocIdsForAi([doc.id]);setSelectedDocument(null);setDraft({text:"@Mora Hãy nêu ý chính của "+doc.name+" và dẫn trang minh họa."});}}}/>}
       <div className="flex shrink-0 flex-wrap items-center gap-x-3 border-b border-border bg-card px-3 md:flex-nowrap md:px-6">
         <div className="flex h-14 min-w-0 flex-1 items-center gap-2 [@media(max-height:400px)]:h-10">
             <Button
@@ -500,7 +491,7 @@ export const SpaceDetailPage: React.FC = () => {
                   />
                 </div>
               </div>
-              <ChatContainer draft={draft}
+              <ChatContainer
                 messages={spaceMessages}
                 isHistoryLoading={historyQuery.isPending}
                 hasHistoryError={historyQuery.isError}
@@ -551,7 +542,6 @@ export const SpaceDetailPage: React.FC = () => {
               </div>
               <div className="flex-1 min-h-0">
                 <PdfViewer
-                  citationTarget={citationTarget}
                   key={selectedDocument.id}
                   documentId={selectedDocument.id}
                   url={selectedDocument.storageUrl}

@@ -31,9 +31,9 @@ export function NotificationBell() {
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger render={button} />
       <SheetContent side="bottom" showCloseButton={false}
-        className="max-h-[85dvh] gap-0 overflow-hidden rounded-t-2xl pb-[env(safe-area-inset-bottom)]">
+        overlayClassName="z-60 bg-black/40 supports-backdrop-filter:backdrop-blur-none"
+        className="z-60 max-h-[85dvh] gap-0 overflow-hidden rounded-t-2xl pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <SheetTitle className="sr-only">Thông báo</SheetTitle>
-        <div aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border" />
         {content}
       </SheetContent>
     </Sheet>
