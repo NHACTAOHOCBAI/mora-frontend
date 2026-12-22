@@ -20,7 +20,7 @@ const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeSt
 const navStyle = "relative inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-3 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 lg:px-4";
 const phases = {
   loading: "Đang tải ghi chú…",
-  saving: "Đang lưu…",
+  saving: null,
   saved: null,
   offline: "Mất kết nối",
   error: "Chưa thể đồng bộ",
@@ -98,12 +98,12 @@ function OpenNote({ session, spaceId, noteId, base }: {
 
   return (
     <section className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-muted/20 px-3 py-4 sm:px-6 lg:px-10" aria-label="Nội dung ghi chú">
-      <div className="mx-auto max-w-4xl space-y-3">
-        <Link to={base} className="inline-flex items-center gap-2 rounded-sm px-1 py-2 text-sm text-muted-foreground hover:text-foreground md:hidden">
+      <div className="mx-auto flex h-full max-w-4xl flex-col gap-3">
+        <Link to={base} className="inline-flex shrink-0 self-start items-center gap-2 rounded-sm px-1 py-2 text-sm text-muted-foreground hover:text-foreground md:hidden">
           <ArrowLeft className="size-4" aria-hidden="true" /> Về danh sách
         </Link>
         {note && (
-          <header className="flex flex-wrap items-start justify-between gap-2">
+          <header className="flex shrink-0 flex-wrap items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
               {view.canWrite && view.phase !== "blocked" ? (
                 <NoteTitle key={note.id} title={note.title} onRename={async (title) => {
@@ -139,7 +139,7 @@ function OpenNote({ session, spaceId, noteId, base }: {
         )}
         {!note && view.phase === "loading" && <p role="status" className="text-sm text-muted-foreground">{phases.loading}</p>}
         {(view.message || view.phase === "offline" || view.phase === "error") && (
-          <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-card p-3 text-sm">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 rounded-lg border bg-card p-3 text-sm">
             <p role="status">{view.message ?? "Mora sẽ đồng bộ lại khi có kết nối."}</p>
             <Button type="button" variant="outline" size="sm" onClick={session.retry}>Thử lại</Button>
           </div>

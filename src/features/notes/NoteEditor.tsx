@@ -101,7 +101,7 @@ function Toolbar({ editor }: { editor: Editor }) {
     { label: "Danh sách đánh số", icon: ListOrdered, active: format.ordered, action: () => editor.chain().focus().toggleOrderedList().run() },
   ];
   return (
-    <div role="group" aria-label="Định dạng ghi chú" className="flex flex-wrap items-center gap-0.5 border-b px-2 py-1">
+    <div role="group" aria-label="Định dạng ghi chú" className="flex shrink-0 flex-wrap items-center gap-0.5 border-b px-2 py-1">
       {controls.map(({ label, icon: Icon, active, action }) => (
         <Button key={label} type="button" variant={active ? "secondary" : "ghost"} size="icon"
           aria-label={label} aria-pressed={active} title={label} onMouseDown={(event) => event.preventDefault()} onClick={action}>
@@ -135,7 +135,7 @@ export function NoteEditor({ session, autofocus }: { session: NoteSession; autof
     editorProps: {
       attributes: {
         "aria-label": "Nội dung ghi chú",
-        class: "min-h-64 break-words px-4 py-5 leading-relaxed outline-none sm:px-7 [&_a]:text-primary [&_a]:underline [&_h2]:mt-4 [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:mt-3 [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-6 [&_p+p]:mt-2 [&_ul]:list-disc [&_ul]:pl-6",
+        class: "min-h-full break-words px-4 py-5 leading-relaxed outline-none sm:px-7 [&_a]:text-primary [&_a]:underline [&_h2]:mt-4 [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:mt-3 [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-6 [&_p+p]:mt-2 [&_ul]:list-disc [&_ul]:pl-6",
       },
     },
   }, [session]);
@@ -145,16 +145,16 @@ export function NoteEditor({ session, autofocus }: { session: NoteSession; autof
   const shouldOfferCopy = invalidContent || (view.hasPending && !!view.message);
 
   return (
-    <div className="overflow-hidden rounded-xl border bg-card">
+    <div className="flex min-h-32 flex-1 flex-col overflow-hidden rounded-xl border bg-card">
       {invalidContent && (
-        <p role="alert" className="border-b px-3 py-2 text-sm text-destructive">
+        <p role="alert" className="shrink-0 border-b px-3 py-2 text-sm text-destructive">
           Một phần nội dung không tương thích với trình soạn hiện tại. Hãy tải lại trang trước khi tiếp tục sửa.
         </p>
       )}
       {editor && editable && <Toolbar editor={editor} />}
-      <EditorContent editor={editor} />
+      <EditorContent editor={editor} className="min-h-0 flex-1 overflow-y-auto" />
       {shouldOfferCopy && (
-        <div className="flex flex-wrap items-center gap-2 border-t px-3 py-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-t px-3 py-2">
           <Button type="button" variant="outline" size="sm" onClick={async () => {
             try {
               await navigator.clipboard.writeText(editor?.getText() ?? "");
