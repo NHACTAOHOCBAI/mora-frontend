@@ -18,7 +18,7 @@ const NoteEditor = lazy(() => import("./NoteEditor").then((module) => ({ default
 
 const queryKey = (spaceId: number) => ["space-notes", spaceId];
 const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" });
-const navStyle = "inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-sm px-3 text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring";
+const navStyle = "relative inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-3 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 lg:px-4";
 const phases = {
   loading: "Đang tải ghi chú…",
   saving: "Đang lưu…",
@@ -180,7 +180,11 @@ function NotesWorkspace({ spaceId, noteId, userId }: { spaceId: number; noteId?:
         <nav aria-label="Không gian học" className="flex h-11 w-full gap-1 overflow-x-auto md:w-auto">
           <Link className={navStyle} to={`/space/${spaceId}`}><MessageSquare className="size-4" aria-hidden="true" />Hỏi đáp</Link>
           <Link className={navStyle} to={`/space/${spaceId}?view=study`}><BookOpen className="size-4" aria-hidden="true" />Ôn tập</Link>
-          <Link className={cn(navStyle, "border-b-2 border-primary text-primary")} to={base} aria-current="page"><NotebookPen className="size-4" aria-hidden="true" />Ghi chú</Link>
+          <Link className={cn(navStyle, "text-primary hover:text-primary")} to={base} aria-current="page">
+            <NotebookPen className="size-4" aria-hidden="true" />
+            Ghi chú
+            <span aria-hidden="true" className="absolute bottom-0 inset-x-3 h-0.5 rounded-full bg-primary motion-safe:transition-transform motion-safe:duration-200 motion-safe:starting:scale-x-0" />
+          </Link>
           <Link className={navStyle} to={`/space/${spaceId}/settings`}><Settings className="size-4" aria-hidden="true" />Cài đặt</Link>
         </nav>
       </header>
