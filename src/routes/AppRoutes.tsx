@@ -15,6 +15,7 @@ const LibraryPage = lazy(() => import('@/pages/user/LibraryPage'));
 const NotificationsPage = lazy(() => import('@/pages/user/NotificationsPage'));
 const DashboardPage = lazy(() => import('@/pages/user/DashboardPage').then(m => ({ default: m.DashboardPage })));
 const SpaceDetailPage = lazy(() => import('@/pages/user/space-detail/SpaceDetailPage').then(m => ({ default: m.SpaceDetailPage })));
+const SpaceNotesPage = lazy(() => import('@/features/notes/SpaceNotesPage'));
 const SpaceSettingsPage = lazy(() => import('@/pages/user/SpaceSettingsPage').then(m => ({ default: m.SpaceSettingsPage })));
 const AdminUsersPage = lazy(() => import('@/pages/admin/AdminUsersPage').then(m => ({ default: m.AdminUsersPage })));
 const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage').then(m => ({ default: m.AdminDashboardPage })));
@@ -124,6 +125,7 @@ const router = createBrowserRouter([{
               </Suspense>
             ),
           },
+          { path: '/space/:spaceId/notes/:noteId?', element: <Suspense fallback={<LoadingFallback />}><SpaceNotesPage /></Suspense> },
           {
             path: '/space/:spaceId/settings',
             element: (

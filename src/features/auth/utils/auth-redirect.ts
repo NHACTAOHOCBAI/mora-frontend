@@ -23,7 +23,7 @@ export const safeReturnTo = (value: string | null | undefined): string | null =>
     if (url.origin !== "https://mora.invalid" || url.pathname.startsWith("//")) return null;
     const pathname = url.pathname.replace(/\/$/, "").toLowerCase() || "/";
     const allowed = returnPaths.has(pathname) ||
-      /^\/space\/[1-9]\d*(?:\/settings)?$/.test(pathname) ||
+      /^\/space\/[1-9]\d*(?:\/settings|\/notes(?:\/[1-9]\d*)?)?$/.test(pathname) ||
       /^\/join\/[a-z0-9-]+$/.test(pathname) ||
       /^\/admin\/(?:users|spaces|documents)\/[1-9]\d*$/.test(pathname);
     return allowed ? url.pathname + url.search + url.hash : null;

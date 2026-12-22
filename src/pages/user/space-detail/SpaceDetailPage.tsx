@@ -10,6 +10,7 @@ import {
   PanelLeft,
   MessageSquare,
   BookOpen,
+  NotebookPen,
   X,
   Settings,
   Pin,
@@ -427,6 +428,13 @@ export const SpaceDetailPage: React.FC = () => {
                 className={`absolute bottom-0 inset-x-3 h-0.5 rounded-full bg-primary transition-transform duration-200 motion-reduce:transition-none ${isStudyOpen ? "scale-x-100" : "scale-x-0"}`}
               />
             </button>
+            <Link
+              to={`/space/${spaceId}/notes`}
+              className="relative inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-sm px-3 text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring lg:px-4"
+            >
+              <NotebookPen className="size-4" aria-hidden="true" />
+              Ghi chú
+            </Link>
             <Link
               to={`/space/${spaceId}/settings`}
               className="relative inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-3 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 lg:px-4"

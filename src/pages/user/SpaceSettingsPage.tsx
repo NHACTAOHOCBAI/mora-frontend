@@ -1,7 +1,7 @@
 import { useResponsiveSidebar } from "@/hooks/use-mobile";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { BookOpen, Crown, Link as LinkIcon, Loader2, LockKeyhole, LogOut, MessageSquare, PanelLeft, Save, Settings, Settings2, Trash2, UserPlus, Users, X } from "lucide-react";
+import { BookOpen, NotebookPen, Crown, Link as LinkIcon, Loader2, LockKeyhole, LogOut, MessageSquare, PanelLeft, Save, Settings, Settings2, Trash2, UserPlus, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -126,6 +126,7 @@ export function SpaceSettingsPage() {
         <nav aria-label="Không gian học" className="order-3 flex h-11 w-full gap-1 overflow-x-auto md:order-none md:w-auto">
           <Link to={`/space/${spaceId}`} className="relative inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-3 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 lg:px-4"><MessageSquare className="size-4" />Hỏi đáp</Link>
           <Link to={`/space/${spaceId}?view=study`} className="relative inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-3 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 lg:px-4"><BookOpen className="size-4" />Ôn tập</Link>
+          <Link to={`/space/${spaceId}/notes`} className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-sm px-3 text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring lg:px-4"><NotebookPen className="size-4" aria-hidden="true" />Ghi chú</Link>
           <Link to={`/space/${spaceId}/settings`} aria-current="page" className="relative inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-3 text-sm font-semibold text-primary transition-colors focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 lg:px-4"><Settings className="size-4" />Cài đặt<span aria-hidden="true" className="absolute bottom-0 inset-x-3 h-0.5 rounded-full bg-primary" /></Link>
         </nav>
       </div>

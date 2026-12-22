@@ -5,7 +5,7 @@ import { safeReturnTo, resolveReturnTo, authPath } from '../src/features/auth/ut
 test('accepts supported internal destinations including query and hash', () => {
   for (const path of [
     '/', '/app', '/profile', '/library/', '/notifications?filter=unread#inbox', '/plans',
-    '/join/ABC123', '/join/abc-123?source=email#invite', '/space/8', '/space/8/settings?section=members',
+    '/join/ABC123', '/join/abc-123?source=email#invite', '/space/8', '/space/8/settings?section=members', '/space/8/notes', '/space/8/notes/3?source=share',
     '/admin', '/admin/user', '/admin/users', '/admin/users/42', '/admin/spaces', '/admin/spaces/42',
     '/admin/documents', '/admin/documents/42?tab=details#status', '/admin/settings', '/Admin/Documents/42/',
   ]) {
@@ -15,7 +15,7 @@ test('accepts supported internal destinations including query and hash', () => {
 
 test('rejects external URLs, auth loops, unsupported routes and malformed paths', () => {
   for (const path of ['https://evil.example', '//evil.example', '/\\evil.example', '/login', '/register',
-    '/forgot-password', '/reset-password', '/verify-email', '/unknown', '/space/0', '/space/8/other',
+    '/forgot-password', '/reset-password', '/verify-email', '/unknown', '/space/0', '/space/8/other', '/space/8/notes/0', '/space/8/notes/4/edit',
     '/join/', '/join/%2f%2fevil', '/admin/documents/0', '/admin/spaces/-1', '/admin/users/example',
     '/admin/documents/42/other', '/space/../%2e//', '/profile\n', 'javascript:alert(1)']) {
     assert.equal(safeReturnTo(path), null, path);

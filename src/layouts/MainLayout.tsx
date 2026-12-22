@@ -7,7 +7,7 @@ import { SiteFooter } from '@/components/shared/SiteFooter';
 
 export const MainLayout: React.FC = () => {
   const { pathname } = useLocation();
-  const isWorkspace = /^\/space\/[^/]+(?:\/settings)?\/?$/i.test(pathname);
+  const isWorkspace = /^\/space\/[^/]+(?:\/settings|\/notes(?:\/[^/]+)?)?\/?$/i.test(pathname);
   const layoutRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
