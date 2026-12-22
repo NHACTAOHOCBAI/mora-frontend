@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 interface UseSpaceSocketProps {
   spaceId?: number;
   notesOnly?: boolean;
-  onNotesChanged?: (event?: { noteId: number; revision: number; kind: "metadata" | "content" | "deleted" }) => void;
+  onNotesChanged?: (event?: { noteId: number; revision: number; kind: "metadata" | "content" | "deleted"; updateId?: string | null }) => void;
   onStateChanged?: (event: "connected" | "pins-changed" | "history-cleared") => void;
   onAiProgress?: (event: AiProgressEvent) => void;
   onMessageReceived?: (message: Message) => void;

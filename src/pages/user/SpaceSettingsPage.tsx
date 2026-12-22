@@ -71,7 +71,7 @@ export function SpaceSettingsPage() {
   const space = spaceQuery.data;
   const members = membersQuery.data ?? emptyMembers;
   const self = members.find((member) => member.userId === user?.id);
-  const canManage = space?.currentUserRole === "OWNER";
+  const canManage = user?.role === "ROLE_ADMIN" || space?.currentUserRole === "OWNER";
   const isDirectOwner = self?.role === "OWNER";
   const visibleMembers = useMemo(() => filterMembers(members, search, user?.id), [members, search, user?.id]);
   const successors = members.filter((member) => member.userId !== user?.id);

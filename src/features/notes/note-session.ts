@@ -4,6 +4,8 @@ import { notesApi, type NoteChange, type SpaceNote } from "./notes-api";
 
 const remoteOrigin = Symbol("shared-note");
 const maxEncodedUpdate = 524288;
+const saveDelay = 500;
+const maxSaveDelay = 2000;
 
 function encode(bytes: Uint8Array) {
   let binary = "";
@@ -44,6 +46,11 @@ export class NoteSession {
   private volatile = new Set<string>();
   private cursor = 0;
   private timer?: number;
+  private saveDeadline?: number;
+  private readonly unbatched = new Set<string>();
+  private sendReady = false;
+  private pullRequested = false;
+  private readonly sentIds = new Set<string>();
   private poll?: number;
   private controller?: AbortController;
   private busy = false;
@@ -65,15 +72,24 @@ export class NoteSession {
 
   snapshot = () => this.view;
 
+  async rename(title: string) {
+    const note = await notesApi.rename(this.spaceId, this.noteId, title);
+    this.patch({ note });
+    this.refresh();
+  }
+
   start = () => {
     this.controller = new AbortController();
     this.restorePending();
     this.doc.on("update", this.queue);
-    window.addEventListener("online", this.refresh);
+    window.addEventListener("online", this.retry);
     window.addEventListener("offline", this.markOffline);
     window.addEventListener("beforeunload", this.warnIfVolatile);
-    this.poll = window.setInterval(this.refresh, 5000);
-    this.refresh();
+    this.poll = window.setInterval(() => {
+      if (this.view.phase === "error" || this.view.phase === "offline") this.retry();
+      else this.refresh();
+    }, 5000);
+    this.retry();
     return () => {
       this.controller?.abort();
       this.controller = undefined;
@@ -81,22 +97,46 @@ export class NoteSession {
       this.timer = undefined;
       window.clearInterval(this.poll);
       this.doc.off("update", this.queue);
-      window.removeEventListener("online", this.refresh);
+      window.removeEventListener("online", this.retry);
       window.removeEventListener("offline", this.markOffline);
       window.removeEventListener("beforeunload", this.warnIfVolatile);
     };
   };
 
   refresh = () => {
+    this.pullRequested = true;
+    this.run();
+  };
+
+  retry = () => {
+    if (this.pending.size) this.sendReady = true;
+    this.refresh();
+  };
+
+  onContentChanged = (revision: number, updateId?: string) => {
+    if (revision <= this.cursor || (updateId && this.sentIds.has(updateId))) return;
+    this.refresh();
+  };
+
+  private run() {
     if (!this.controller) return;
     if (this.busy) {
       this.requested = true;
       return;
     }
-    window.clearTimeout(this.timer);
-    this.timer = undefined;
     void this.sync(this.controller.signal);
-  };
+  }
+
+  private scheduleSave() {
+    const now = performance.now();
+    this.saveDeadline ??= now + maxSaveDelay;
+    window.clearTimeout(this.timer);
+    this.timer = window.setTimeout(() => {
+      this.timer = undefined;
+      this.sendReady = true;
+      this.run();
+    }, Math.min(saveDelay, Math.max(0, this.saveDeadline - now)));
+  }
 
   private patch(value: Partial<SessionState>) {
     this.view = { ...this.view, ...value, hasPending: this.pending.size > 0 };
@@ -120,8 +160,10 @@ export class NoteSession {
     if (origin === remoteOrigin || !this.view.canWrite) return;
     const change = { updateId: updateId(), data: encode(bytes) };
     this.pending.set(change.updateId, change);
+    this.unbatched.add(change.updateId);
     try {
       localStorage.setItem(this.prefix + change.updateId, change.data);
+      this.volatile.delete(change.updateId);
     } catch {
       this.volatile.add(change.updateId);
     }
@@ -133,17 +175,51 @@ export class NoteSession {
       phase: "saving",
       message: this.volatile.size ? "Bộ nhớ trình duyệt không đủ để giữ các thay đổi chưa gửi." : undefined,
     });
-    if (this.timer === undefined) this.timer = window.setTimeout(this.refresh, 300);
+    this.scheduleSave();
   };
 
   private acknowledge(id: string) {
     if (!this.pending.delete(id)) return;
+    this.unbatched.delete(id);
     this.volatile.delete(id);
     try {
       localStorage.removeItem(this.prefix + id);
     } catch {
       // Replaying an acknowledged ID is safe.
     }
+  }
+
+  private prepareBatch() {
+    let group: NoteChange[] = [];
+    let size = 0;
+    const mergeGroup = () => {
+      if (group.length > 1) {
+        const data = encode(Y.mergeUpdates(group.map((change) => decode(change.data))));
+        if (data.length <= maxEncodedUpdate) {
+          const id = updateId();
+          try {
+            // Keep the originals until the replacement is durable.
+            localStorage.setItem(this.prefix + id, data);
+            this.pending.set(id, { updateId: id, data });
+            group.forEach((change) => this.acknowledge(change.updateId));
+          } catch {
+            // Send the original updates if the outbox cannot store the batch.
+          }
+        }
+      }
+      group = [];
+      size = 0;
+    };
+    for (const id of this.unbatched) {
+      const change = this.pending.get(id);
+      if (!change) continue;
+      if (size + change.data.length > maxEncodedUpdate) mergeGroup();
+      group.push(change);
+      size += change.data.length;
+    }
+    mergeGroup();
+    this.unbatched.clear();
+    return [...this.pending.values()];
   }
 
   private warnIfVolatile = (event: BeforeUnloadEvent) => {
@@ -191,18 +267,32 @@ export class NoteSession {
   private async sync(signal: AbortSignal) {
     this.busy = true;
     try {
-      await this.pull(signal);
+      if (this.pullRequested || !this.view.note) {
+        this.pullRequested = false;
+        await this.pull(signal);
+      }
       if (signal.aborted) return;
       if (!this.view.canWrite && this.pending.size) {
         this.patch({ phase: "blocked", message: "Bạn đã mất quyền sửa. Hãy sao chép phần đang soạn nếu cần." });
         return;
       }
-      const batch = [...this.pending.values()];
+      const batch = this.sendReady ? this.prepareBatch() : [];
+      if (this.sendReady) {
+        this.sendReady = false;
+        this.saveDeadline = undefined;
+        window.clearTimeout(this.timer);
+        this.timer = undefined;
+      }
       if (batch.length) this.patch({ phase: "saving" });
       for (const change of batch) {
         if (change.data.length > maxEncodedUpdate) {
           this.patch({ phase: "error", message: "Một thay đổi quá lớn để gửi. Hãy sao chép nội dung để lưu lại." });
           return;
+        }
+        this.sentIds.add(change.updateId);
+        if (this.sentIds.size > 64) {
+          const oldest = this.sentIds.values().next();
+          if (!oldest.done) this.sentIds.delete(oldest.value);
         }
         await notesApi.append(this.spaceId, this.noteId, change, signal);
         if (signal.aborted) return;
@@ -223,7 +313,7 @@ export class NoteSession {
       this.busy = false;
       if (this.requested) {
         this.requested = false;
-        this.refresh();
+        this.run();
       }
     }
   }

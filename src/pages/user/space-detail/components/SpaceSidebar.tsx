@@ -236,7 +236,7 @@ export const SpaceSidebar: React.FC<SpaceSidebarProps> = ({
                   </div>
                 )}
               </div>
-              {(isOwner || doc.uploadedById === currentUserId) && (
+              {(isAdmin || isOwner || doc.uploadedById === currentUserId) && (
                 <Popconfirm
                   title="Xóa tài liệu?"
                   description={`“${doc.name}” sẽ bị xóa vĩnh viễn.`}
