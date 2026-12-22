@@ -65,6 +65,10 @@ export const uploadDocument = async (spaceId: number, file: File): Promise<Docum
   return response.data.result;
 };
 
+export const retryDocument = async (id: number): Promise<void> => {
+  await apiClient.post<ApiResponse<void>>(`/documents/${id}/retry`);
+};
+
 export const deleteDocument = async (id: number): Promise<void> => {
   await apiClient.delete<ApiResponse<void>>(`/documents/${id}`);
 };

@@ -3,7 +3,6 @@ import { ErrorView } from "@/components/shared/ErrorView";
 import { workspaceError } from "./workspace-error";
 import { LockKeyhole, FileQuestion, WifiOff } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import type { Query } from "@tanstack/react-query";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, Link, useSearchParams } from "react-router-dom";
 import {
@@ -36,7 +35,6 @@ import type {
   AiProgressEvent,
   PendingAiChat,
   TypingNotification,
-  SpaceDetailResponse,
 } from "@/features/chat/types";
 import type { DocumentResponse } from "@/features/chat/services/document-api";
 import { Button } from "@/components/ui/button";
@@ -94,16 +92,6 @@ export const SpaceDetailPage: React.FC = () => {
   } = useSpaceDetail(spaceId, {
     enabled: validSpaceId,
     retry: false,
-    refetchInterval: (query: Query<SpaceDetailResponse>) => {
-      const docs = query.state.data?.documents;
-      const hasProcessing = docs?.some(
-        (d: DocumentResponse) =>
-          d.status === "UPLOADING" ||
-          d.status === "PARSING" ||
-          d.status === "INDEXING",
-      );
-      return hasProcessing ? 3000 : false;
-    },
   });
 
   // Resolve deep links against the latest access and document status, even within the same Space.
@@ -451,6 +439,8 @@ export const SpaceDetailPage: React.FC = () => {
       <div className="flex flex-1 min-h-0 relative">
         {/* 1. Left Sidebar */}
         <SpaceSidebar
+          key={spaceId}
+          isAdmin={currentUser?.role === "ROLE_ADMIN"}
           space={space}
           isSpaceLoading={isSpaceLoading}
           isSidebarCollapsed={isSidebarCollapsed}

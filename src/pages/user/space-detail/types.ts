@@ -9,4 +9,5 @@ export interface SpaceSidebarProps {
   selectedDocumentId: number | null;
   onSelectDocument: (doc: DocumentResponse | null) => void;
   currentUserId?: number;
+  isAdmin: boolean;
 }

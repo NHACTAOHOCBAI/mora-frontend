@@ -45,6 +45,12 @@ export const useSpaceDetail = (id: number, options?: Omit<UseQueryOptions<SpaceD
     queryKey: ['space', id],
     queryFn: () => getSpace(id),
     enabled: !isNaN(id) && id > 0,
+    refetchInterval: (query) => {
+      const hasProcessing = query.state.data?.documents?.some(
+        (doc) => doc.status === "UPLOADING" || doc.status === "PARSING" || doc.status === "INDEXING",
+      );
+      return hasProcessing ? 3000 : false;
+    },
     ...options,
   });
 };

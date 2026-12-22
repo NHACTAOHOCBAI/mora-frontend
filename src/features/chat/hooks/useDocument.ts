@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { uploadDocument, deleteDocument } from '../services/document-api';
+import { uploadDocument, retryDocument, deleteDocument } from '../services/document-api';
 
 export const useUploadDocument = () => {
   const queryClient = useQueryClient();
@@ -11,6 +11,14 @@ export const useUploadDocument = () => {
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['library'] });
     },
+  });
+};
+
+export const useRetryDocument = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id }: { id: number; spaceId: number }) => retryDocument(id),
+    onSettled: (_, __, { spaceId }) => queryClient.invalidateQueries({ queryKey: ['space', spaceId] }),
   });
 };
 

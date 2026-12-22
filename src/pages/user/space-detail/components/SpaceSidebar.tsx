@@ -1,12 +1,14 @@
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useIsDesktop } from "@/hooks/use-mobile";
-import React, { useRef, useEffect } from "react";
-import { FileText, Upload, Trash2, Loader2 } from "lucide-react";
+import React, { useRef, useEffect, useState } from "react";
+import { FileText, Info, Upload, Trash2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Popconfirm } from "@/components/ui/popconfirm";
 import type { SpaceSidebarProps } from "../types";
 import {
   useUploadDocument,
+  useRetryDocument,
   useDeleteDocument,
 } from "@/features/chat/hooks/useDocument";
 import { toast } from "sonner";
@@ -21,10 +23,15 @@ export const SpaceSidebar: React.FC<SpaceSidebarProps> = ({
   selectedDocumentId,
   onSelectDocument,
   currentUserId,
+  isAdmin,
 }) => {
   const isDesktop = useIsDesktop();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const uploadInProgressRef = useRef(false);
+  const retryInProgressRef = useRef(false);
+  const [retryError, setRetryError] = useState<{ documentId: number; message: string } | null>(null);
   const uploadMutation = useUploadDocument();
+  const retryMutation = useRetryDocument();
   const deleteMutation = useDeleteDocument();
 
   const processingDocsRef = useRef<Set<number>>(new Set());
@@ -53,40 +60,45 @@ export const SpaceSidebar: React.FC<SpaceSidebarProps> = ({
   }, [space?.documents]);
 
   const isOwner = space?.currentUserRole === "OWNER";
-  const isViewer = space?.currentUserRole === "VIEWER";
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file || !space) return;
+  const canUpload = !!space && (isAdmin || isOwner || space.currentUserRole === "EDITOR");
 
-    if (isViewer) {
-      toast.error("Người xem không có quyền tải lên tài liệu");
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file || !space || !canUpload || uploadInProgressRef.current) return;
+
+    if (file.type !== "application/pdf" || !file.name.toLowerCase().endsWith(".pdf")) {
+      toast.error("Chỉ hỗ trợ tải lên tệp PDF.");
+      return;
+    }
+    if (file.size === 0 || file.size > 15 * 1024 * 1024) {
+      toast.error(file.size === 0 ? "Tệp PDF trống. Hãy chọn tệp khác." : "Kích thước tài liệu không được vượt quá 15 MB.");
       return;
     }
 
-    if (file.type !== "application/pdf") {
-      toast.error("Chỉ hỗ trợ tải lên tệp tin PDF");
-      return;
+    uploadInProgressRef.current = true;
+    try {
+      const uploaded = await uploadMutation.mutateAsync({ spaceId: space.id, file });
+      processingDocsRef.current.add(uploaded.id);
+      toast.info("Tệp đã được tải lên. Hệ thống đang xử lý...");
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      uploadInProgressRef.current = false;
     }
+  };
 
-    if (file.size > 15 * 1024 * 1024) {
-      toast.error("Kích thước tài liệu không được vượt quá 15MB");
-      return;
+  const retryDocument = async (documentId: number) => {
+    if (!space || !canUpload || retryInProgressRef.current) return;
+    retryInProgressRef.current = true;
+    setRetryError(null);
+    try {
+      await retryMutation.mutateAsync({ id: documentId, spaceId: space.id });
+    } catch (error) {
+      setRetryError({ documentId, message: getErrorMessage(error) });
+    } finally {
+      retryInProgressRef.current = false;
     }
-
-    uploadMutation.mutate(
-      { spaceId: space.id, file },
-      {
-        onSuccess: () => {
-          toast.info("Tệp đã được tải lên. Hệ thống đang xử lý...");
-          if (fileInputRef.current) {
-            fileInputRef.current.value = "";
-          }
-        },
-        onError: (error: unknown) => {
-          toast.error(getErrorMessage(error));
-        },
-      },
-    );
   };
 
   const deleteDocument = async (docId: number) => {
@@ -116,7 +128,7 @@ export const SpaceSidebar: React.FC<SpaceSidebarProps> = ({
         className="hidden"
         onChange={handleFileUpload}
       />
-      {!isViewer && (
+      {canUpload && (
         <Button
           variant="outline"
           className="w-full bg-muted/50"
@@ -144,48 +156,86 @@ export const SpaceSidebar: React.FC<SpaceSidebarProps> = ({
         </p>
       ) : (
         space.documents.map((doc) => {
-          const processing = !["READY", "FAILED"].includes(doc.status);
+          const failed = doc.status === "FAILED";
+          const canRetry = canUpload && !!doc.storageUrl?.trim() && doc.contentType?.toLowerCase() === "application/pdf";
+          const processing = !failed && doc.status !== "READY";
           return (
             <div
               key={doc.id}
               className={`flex items-start gap-2 p-2 rounded-lg ${selectedDocumentId === doc.id ? "bg-primary/10" : "hover:bg-muted/60"}`}
             >
-              <button
-                className="flex min-w-0 flex-1 items-start gap-3 text-left rounded-md focus-visible:outline-2 focus-visible:outline-ring"
-                onClick={() => {
-                  if (doc.status === "READY") {
-                    onSelectDocument(
-                      selectedDocumentId === doc.id ? null : doc,
-                    );
-                    if (!isDesktop) setIsSidebarCollapsed(true);
-                  } else
-                    toast.info(
-                      doc.status === "FAILED"
-                        ? "Tài liệu bị lỗi xử lý"
-                        : "Tài liệu đang xử lý, vui lòng đợi",
-                    );
-                }}
-              >
-                <span className="flex size-8 shrink-0 self-start items-center justify-center rounded-lg bg-primary/5 text-primary">
-                  {processing ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <FileText className="size-4" />
-                  )}
-                </span>
-                <span className="min-w-0 text-sm">
-                  <span className="line-clamp-2 break-words">
-                    {doc.name}
+              <div className="min-w-0 flex-1">
+                <button
+                  className="flex w-full min-w-0 items-start gap-3 text-left rounded-md focus-visible:outline-2 focus-visible:outline-ring"
+                  disabled={failed}
+                  onClick={() => {
+                    if (doc.status === "READY") {
+                      onSelectDocument(
+                        selectedDocumentId === doc.id ? null : doc,
+                      );
+                      if (!isDesktop) setIsSidebarCollapsed(true);
+                    } else
+                      toast.info("Tài liệu đang xử lý, vui lòng đợi");
+                  }}
+                >
+                  <span className="flex size-8 shrink-0 self-start items-center justify-center rounded-lg bg-primary/5 text-primary">
+                    {processing ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <FileText className="size-4" />
+                    )}
                   </span>
-                  <span className="block wrap-anywhere text-xs text-muted-foreground mt-1">
-                    {processing
-                      ? "Đang xử lý..."
-                      : doc.status === "FAILED"
-                        ? "Lỗi xử lý"
-                        : doc.uploadedByName}
+                  <span className="min-w-0 text-sm">
+                    <span className="line-clamp-2 break-words">
+                      {doc.name}
+                    </span>
+                    {!failed && (
+                      <span className="mt-1 block wrap-anywhere text-xs text-muted-foreground">
+                        {processing ? "Đang xử lý..." : doc.uploadedByName}
+                      </span>
+                    )}
                   </span>
-                </span>
-              </button>
+                </button>
+                {failed && (
+                  <div className="pl-11">
+                    <div className="flex flex-wrap items-center gap-x-1 text-xs">
+                      <span className="text-muted-foreground">Lỗi xử lý</span>
+                      <Tooltip>
+                        <TooltipTrigger
+                          aria-label={`Hướng dẫn xử lý lỗi PDF: ${doc.name}`}
+                          render={<Button variant="ghost" size="icon" className="size-6 text-muted-foreground" />}
+                        >
+                          <Info className="size-3.5" />
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-60">
+                          {canRetry
+                            ? "Mora sẽ xử lý lại tệp PDF gốc. Nếu vẫn lỗi, hãy kiểm tra tệp."
+                            : canUpload
+                              ? "Tệp gốc không khả dụng để xử lý lại. Hãy dùng nút Tải PDF lên để gửi tệp từ thiết bị."
+                              : "Nhờ chủ Space hoặc người có quyền chỉnh sửa kiểm tra PDF."}
+                        </TooltipContent>
+                      </Tooltip>
+                      {canRetry && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 px-1.5 text-xs text-primary"
+                          disabled={retryMutation.isPending}
+                          aria-label={`Xử lý lại PDF: ${doc.name}`}
+                          onClick={() => void retryDocument(doc.id)}
+                        >
+                          {retryMutation.isPending && retryMutation.variables?.id === doc.id ? "Đang gửi…" : "Xử lý lại"}
+                        </Button>
+                      )}
+                    </div>
+                    {canRetry && retryError?.documentId === doc.id && (
+                      <p role="alert" className="wrap-anywhere text-xs text-destructive">
+                        Chưa thể xử lý lại. {retryError.message}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
               {(isOwner || doc.uploadedById === currentUserId) && (
                 <Popconfirm
                   title="Xóa tài liệu?"
