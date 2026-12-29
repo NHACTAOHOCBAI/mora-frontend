@@ -23,6 +23,10 @@ export const useAuth = () => {
     mutationFn: authApi.login,
     onSuccess: data => { setSessionToken(data.token); },
   });
+  const googleLoginMutation = useMutation({
+    mutationFn: authApi.loginWithGoogle,
+    onSuccess: data => { setSessionToken(data.token); },
+  });
   const registerMutation = useMutation({
     mutationFn: authApi.register,
     onSuccess: () => navigate(authPath("/login", pendingReturnTo()), { replace: true }),
@@ -49,6 +53,7 @@ export const useAuth = () => {
     isLoading: !!session.token && query.isPending,
     isFetching: query.isFetching, error: query.error, retrySession: query.refetch,
     login: loginMutation.mutateAsync, isLoggingIn: loginMutation.isPending,
+    loginWithGoogle: googleLoginMutation.mutateAsync, isLoggingInWithGoogle: googleLoginMutation.isPending,
     loginError: loginMutation.error,
     register: registerMutation.mutateAsync, isRegistering: registerMutation.isPending,
     registerError: registerMutation.error, logout,

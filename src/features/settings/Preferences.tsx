@@ -166,7 +166,7 @@ export function Billing() {
           </div>
           <Meter title="Token AI" used={data.tokensUsed} total={data.tokenLimit} />
           <Meter title="Space sở hữu" used={data.ownedSpaces} total={data.maxOwnedSpaces} />
-          <Button render={<Link to="/plans" />}>Quản lý gói</Button>
+          <Button nativeButton={false} role="link" render={<Link to="/plans" />}>Quản lý gói</Button>
         </>
       )}
     </Panel>

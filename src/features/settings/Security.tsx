@@ -100,6 +100,9 @@ export function Security({ user }: { user: UserResponse }) {
   return (
     <>
       <Unsaved dirty={isDirty} />
+      <Panel title="Phương thức đăng nhập">
+        <p>{user.authProvider === "GOOGLE" ? "Google" : "Email và mật khẩu"}</p>
+      </Panel>
       <Panel title="Xác thực email">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className="min-w-0">{user.email}</span>
@@ -129,7 +132,7 @@ export function Security({ user }: { user: UserResponse }) {
           </>
         )}
       </Panel>
-      <Panel
+      {user.authProvider !== "GOOGLE" && <Panel
         title="Đổi mật khẩu"
         description="Dùng ít nhất 6 ký tự. Sau khi đổi, bạn sẽ đăng xuất khỏi tất cả thiết bị."
       >
@@ -177,7 +180,7 @@ export function Security({ user }: { user: UserResponse }) {
             </Button>
           </div>
         </form>
-      </Panel>
+      </Panel>}
     </>
   );
 }

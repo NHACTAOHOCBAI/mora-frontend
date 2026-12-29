@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState, useMemo } from "react"
+import React, { useEffect, useId, useRef, useState } from "react"
 import { motion } from "motion/react"
 
 import { cn } from "@/lib/utils"
@@ -76,49 +76,33 @@ export function DotPattern({
 }: DotPatternProps) {
   const id = useId()
   const containerRef = useRef<SVGSVGElement>(null)
-  const [dimensions, setDimensions] = useState({ width: 0, height: 0 })
+  const [glowDots, setGlowDots] = useState<{ x: number; y: number; delay: number; duration: number }[]>([])
 
   useEffect(() => {
-    // dimensions only needed if glow is enabled
-    if (!glow) return
+    const container = containerRef.current
+    if (!glow || !container || width <= 0 || height <= 0) return
 
-    const updateDimensions = () => {
-      if (containerRef.current) {
-        const { width, height } = containerRef.current.getBoundingClientRect()
-        setDimensions({ width, height })
+    const observer = new ResizeObserver(([entry]) => {
+      const cols = Math.ceil(entry.contentRect.width / width)
+      const rows = Math.ceil(entry.contentRect.height / height)
+      const totalPositions = cols * rows
+      const count = Math.min(Math.max(0, Math.floor(maxGlowDots)), totalPositions)
+      const chosenIndices = new Set<number>()
+      for (let index = totalPositions - count; index < totalPositions; index++) {
+        const candidate = Math.floor(Math.random() * (index + 1))
+        chosenIndices.add(chosenIndices.has(candidate) ? index : candidate)
       }
-    }
 
-    updateDimensions()
-    window.addEventListener("resize", updateDimensions)
-    return () => window.removeEventListener("resize", updateDimensions)
-  }, [glow])
-
-  const glowDots = useMemo(() => {
-    if (!glow || dimensions.width === 0 || dimensions.height === 0) return []
-
-    const cols = Math.ceil(dimensions.width / width)
-    const rows = Math.ceil(dimensions.height / height)
-    const totalPositions = cols * rows
-    if (totalPositions === 0) return []
-
-    const count = Math.min(maxGlowDots, totalPositions)
-    const chosenIndices = new Set<number>()
-    while (chosenIndices.size < count) {
-      chosenIndices.add(Math.floor(Math.random() * totalPositions))
-    }
-
-    return Array.from(chosenIndices).map((index) => {
-      const col = index % cols
-      const row = Math.floor(index / cols)
-      return {
-        x: col * width + cx + x,
-        y: row * height + cy + y,
+      setGlowDots(Array.from(chosenIndices, (index) => ({
+        x: (index % cols) * width + cx + x,
+        y: Math.floor(index / cols) * height + cy + y,
         delay: Math.random() * 5,
         duration: Math.random() * 3 + 2,
-      }
+      })))
     })
-  }, [glow, dimensions, width, height, x, y, cx, cy, maxGlowDots])
+    observer.observe(container)
+    return () => observer.disconnect()
+  }, [glow, width, height, x, y, cx, cy, maxGlowDots])
 
   return (
     <svg

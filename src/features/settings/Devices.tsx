@@ -65,9 +65,9 @@ export function Devices() {
             ))}
         </ul>
       )}
-      <Button variant="outline" className="text-destructive" onClick={() => setTarget("all")}>
+      {user?.authProvider !== "GOOGLE" && <Button variant="outline" className="text-destructive" onClick={() => setTarget("all")}>
         Đăng xuất tất cả thiết bị
-      </Button>
+      </Button>}
       <Dialog
         open={!!target}
         onOpenChange={(open) => {

@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAdminDocument, useAdminSpace, useAdminUser } from '@/features/admin/hooks/useAdminOperations';
 import { StatusBadge, bytes, dateTime } from './admin-utils';
 
-const Back = ({ to, label }: { to: string; label: string }) => <Button variant="ghost" size="sm" className="-ml-2" render={<Link to={to} />}><ArrowLeft className="size-4" />{label}</Button>;
+const Back = ({ to, label }: { to: string; label: string }) => <Button variant="ghost" size="sm" className="-ml-2" nativeButton={false} role="link" render={<Link to={to} />}><ArrowLeft className="size-4" />{label}</Button>;
 const Loading = () => <div className="rounded-xl border p-8 text-sm text-muted-foreground">Đang tải dữ liệu...</div>;
 const initials = (name: string) => name.split(' ').filter(Boolean).slice(-2).map((part) => part[0]).join('').toUpperCase() || 'TV';
 

@@ -1,3 +1,4 @@
+import { useSidebar } from "@/components/ui/sidebar-context"
 import { Link } from "react-router-dom"
 import { NavMain } from "@/components/nav-main"
 import { NavUser } from "@/components/nav-user"
@@ -6,7 +7,6 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
-  useSidebar,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,

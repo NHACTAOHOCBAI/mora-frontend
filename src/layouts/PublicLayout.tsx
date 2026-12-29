@@ -37,10 +37,11 @@ export const PublicLayout = () => {
     }
   };
   const renderActions = (mobile = false) => {
-    const button = (element: ReactElement) => mobile ? <SheetClose render={element} /> : element;
+    const button = (element: ReactElement<{ nativeButton?: boolean }>) =>
+      mobile ? <SheetClose nativeButton={element.props.nativeButton} render={element} /> : element;
     return isLanding && !user ? (
       <>
-        {button(<Button size="sm" variant="ghost" render={<Link to="/login?redirect=%2Fapp" />}>Đăng nhập</Button>)}
+        {button(<Button size="sm" variant="ghost" nativeButton={false} role="link" render={<Link to="/login?redirect=%2Fapp" />}>Đăng nhập</Button>)}
         {button(localAdmin ? (
           <Button
             size="sm"
@@ -56,13 +57,15 @@ export const PublicLayout = () => {
           <Button
             size="sm"
             variant="outline"
+            nativeButton={false}
+            role="link"
             render={<Link to={authPath("/login", "/admin")} aria-label="Đăng nhập với tư cách admin" />}
           >
             <ShieldCheck aria-hidden="true" />
             Admin
           </Button>
         ))}
-        {!mobile && <Button size="sm" render={<Link to="/register?redirect=%2Fapp" />}>Đăng ký miễn phí</Button>}
+        {!mobile && <Button size="sm" nativeButton={false} role="link" render={<Link to="/register?redirect=%2Fapp" />}>Đăng ký miễn phí</Button>}
       </>
     ) : undefined;
   };
@@ -80,7 +83,7 @@ export const PublicLayout = () => {
   );
   const mobileActions = isLanding && !isDesktop && (
     <>
-      {!user && <Button size="sm" render={<Link to="/register?redirect=%2Fapp" />}>Đăng ký<span className="hidden sm:inline">miễn phí</span></Button>}
+      {!user && <Button size="sm" nativeButton={false} role="link" render={<Link to="/register?redirect=%2Fapp" />}>Đăng ký<span className="hidden sm:inline">miễn phí</span></Button>}
       <Sheet>
         <SheetTrigger render={<Button variant="ghost" size="icon" aria-label="Mở menu giới thiệu" />}>
           <Menu aria-hidden="true" />
@@ -89,7 +92,7 @@ export const PublicLayout = () => {
           <SheetTitle className="pr-8">Khám phá Mora</SheetTitle>
           <nav aria-label="Điều hướng giới thiệu" className="grid gap-1">
             {sections.map(([id, label]) => (
-              <SheetClose key={id} render={<a href={`#${id}`} className="rounded-lg px-3 py-3 hover:bg-muted" />}>
+              <SheetClose key={id} nativeButton={false} role="link" render={<a href={`#${id}`} className="rounded-lg px-3 py-3 hover:bg-muted" />}>
                 {label}
               </SheetClose>
             ))}

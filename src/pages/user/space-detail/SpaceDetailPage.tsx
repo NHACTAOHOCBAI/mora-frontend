@@ -372,7 +372,7 @@ export const SpaceDetailPage: React.FC = () => {
             setRetryError(spaceError);
             void retrySpace().finally(() => setRetryError(null));
           }}>{isSpaceFetching || retryError ? "Đang thử lại..." : "Thử lại"}</Button>}
-          <Button className="h-10 w-full" variant={state.retry ? "ghost" : "default"} render={<Link to="/app" />}>Về danh sách không gian</Button>
+          <Button className="h-10 w-full" variant={state.retry ? "ghost" : "default"} nativeButton={false} role="link" render={<Link to="/app" />}>Về danh sách không gian</Button>
         </ErrorView>
       </div>
     );

@@ -192,7 +192,7 @@ export default function LibraryPage() {
               <h2 className="type-card-title">{filtered ? "Không tìm thấy kết quả phù hợp" : title}</h2>
               {!filtered && <p className="type-body-relaxed text-muted-foreground">{description}</p>}
               {filtered ? <Button variant="outline" className="mt-3" onClick={reset}>Đặt lại bộ lọc</Button>
-                : <Button variant="outline" className="mt-3" render={<Link to="/app" />}>Đến không gian học tập</Button>}
+                : <Button variant="outline" className="mt-3" nativeButton={false} role="link" render={<Link to="/app" />}>Đến không gian học tập</Button>}
             </section>
           ) : marks ? <BookmarkList marks={bookmarks.data?.data ?? []} /> : <Documents docs={docs.data?.data ?? []} grid={grid} />}
           {pages > 1 && <nav aria-label="Phân trang" className="flex items-center justify-center gap-4">

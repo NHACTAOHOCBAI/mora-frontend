@@ -1,3 +1,4 @@
+import { useSidebar } from "@/components/ui/sidebar-context"
 import {
   Avatar,
   AvatarFallback,
@@ -16,7 +17,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from "@/components/ui/sidebar"
 import { useAuth } from "@/features/auth/hooks/useAuth"
 import { toAlias } from "@/lib/utils"

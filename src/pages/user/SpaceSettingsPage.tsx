@@ -77,7 +77,7 @@ export function SpaceSettingsPage() {
   const successors = members.filter((member) => member.userId !== user?.id);
 
   if (!validId || spaceQuery.isError) {
-    return <ErrorView icon={<LockKeyhole />} title="Không thể mở cài đặt Space" description="Space không tồn tại hoặc bạn không có quyền truy cập." illustration="workspace-forbidden"><Button render={<Link to="/app" />}>Về danh sách không gian</Button></ErrorView>;
+    return <ErrorView icon={<LockKeyhole />} title="Không thể mở cài đặt Space" description="Space không tồn tại hoặc bạn không có quyền truy cập." illustration="workspace-forbidden"><Button nativeButton={false} role="link" render={<Link to="/app" />}>Về danh sách không gian</Button></ErrorView>;
   }
   if (!space) {
     return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>;

@@ -116,7 +116,7 @@ export function CreateSpaceDialog({
             Đặt tên theo môn học, chủ đề hoặc nhóm của bạn.
           </DialogDescription>
         </DialogHeader>
-        {atSpaceLimit ? <div className="space-y-4"><div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm"><p className="font-semibold">Bạn đã dùng hết số Space của gói {entitlement.data?.planName}.</p><p className="mt-1 text-muted-foreground">Kích hoạt gói khác để tạo thêm không gian học tập.</p></div><DialogFooter><Button type="button" variant="outline" onClick={() => changeOpen(false)}>Đóng</Button><Button render={<Link to="/plans" onClick={() => changeOpen(false)} />}><Sparkles className="size-4" />Xem gói</Button></DialogFooter></div> : <form onSubmit={submit} className="space-y-4" noValidate>
+        {atSpaceLimit ? <div className="space-y-4"><div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm"><p className="font-semibold">Bạn đã dùng hết số Space của gói {entitlement.data?.planName}.</p><p className="mt-1 text-muted-foreground">Kích hoạt gói khác để tạo thêm không gian học tập.</p></div><DialogFooter><Button type="button" variant="outline" onClick={() => changeOpen(false)}>Đóng</Button><Button nativeButton={false} role="link" render={<Link to="/plans" onClick={() => changeOpen(false)} />}><Sparkles className="size-4" />Xem gói</Button></DialogFooter></div> : <form onSubmit={submit} className="space-y-4" noValidate>
           <div className="space-y-2">
             <label htmlFor="space-name" className="text-sm font-medium">
               Tên không gian

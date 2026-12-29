@@ -33,7 +33,7 @@ const SessionError = ({ forbidden, retry, pending }: { forbidden: boolean; retry
       title={forbidden ? "Bạn không có quyền truy cập" : "Không thể kiểm tra phiên đăng nhập"}
       description={forbidden ? "Tài khoản này không có quyền thực hiện yêu cầu." : "Vui lòng kiểm tra kết nối và thử lại. Phiên đăng nhập của bạn vẫn được giữ."}>
       {!forbidden && <Button className="h-10 w-full" disabled={pending} onClick={retry}>{pending ? "Đang thử lại..." : "Thử lại"}</Button>}
-      <Button className="h-10 w-full" variant={forbidden ? "default" : "ghost"} render={<Link to="/" />}>Về trang chủ</Button>
+      <Button className="h-10 w-full" variant={forbidden ? "default" : "ghost"} nativeButton={false} role="link" render={<Link to="/" />}>Về trang chủ</Button>
     </ErrorView>
   </ErrorPageFrame>
 );

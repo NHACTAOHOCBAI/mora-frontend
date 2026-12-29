@@ -1,4 +1,5 @@
 import { useAuthRedirect } from "@/features/auth/hooks/useAuthRedirect";
+import { GoogleSignInButton } from "@/features/auth/components/GoogleSignInButton";
 import React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -23,7 +24,8 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 
 export const LoginPage: React.FC = () => {
   const { authHref } = useAuthRedirect();
-  const { login, isLoggingIn } = useAuth();
+  const { login, isLoggingIn, loginWithGoogle, isLoggingInWithGoogle } = useAuth();
+  const busy = isLoggingIn || isLoggingInWithGoogle;
   const [searchParams, setSearchParams] = useSearchParams();
 
   React.useEffect(() => {
@@ -48,6 +50,7 @@ export const LoginPage: React.FC = () => {
   });
 
   const onSubmit = async (data: LoginFormValues) => {
+    if (busy) return;
     try {
       await login({
         email: data.email,
@@ -56,6 +59,15 @@ export const LoginPage: React.FC = () => {
       toast.success("Đăng nhập thành công!");
     } catch (err: unknown) {
       toast.error(getErrorMessage(err));
+    }
+  };
+
+  const onGoogleCredential = async (credential: string) => {
+    try {
+      await loginWithGoogle(credential);
+      toast.success("Đăng nhập thành công!");
+    } catch (error) {
+      toast.error(getErrorMessage(error));
     }
   };
 
@@ -91,7 +103,7 @@ export const LoginPage: React.FC = () => {
             <Input
               type="text"
               placeholder="email@example.com"
-              disabled={isLoggingIn}
+              disabled={busy}
               {...register("email")}
             />
             {errors.email && (
@@ -108,7 +120,7 @@ export const LoginPage: React.FC = () => {
             <Input
               type="password"
               placeholder="••••••••"
-              disabled={isLoggingIn}
+              disabled={busy}
               {...register("password")}
             />
             {errors.password && (
@@ -123,7 +135,7 @@ export const LoginPage: React.FC = () => {
           </div>
           <Button
             type="submit"
-            disabled={isLoggingIn}
+            disabled={busy}
             className="w-full mt-2 cursor-pointer py-5 rounded-xl font-medium"
           >
             {isLoggingIn ? (
@@ -136,6 +148,12 @@ export const LoginPage: React.FC = () => {
             )}
           </Button>
         </form>
+        <GoogleSignInButton busy={busy} onCredential={onGoogleCredential} />
+        {isLoggingInWithGoogle && (
+          <p role="status" className="mt-2 text-center text-sm text-muted-foreground">
+            Đang đăng nhập bằng Google…
+          </p>
+        )}
 
         <div className="text-center text-sm text-muted-foreground mt-6">
           Chưa có tài khoản?{" "}

@@ -106,7 +106,7 @@ export function DashboardPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" className="h-10 max-sm:flex-1" render={<Link to="/library" />}>
+        <Button variant="outline" className="h-10 max-sm:flex-1" nativeButton={false} role="link" render={<Link to="/library" />}>
           <LibraryBig className="size-4" /> Thư viện
         </Button>
         <Button

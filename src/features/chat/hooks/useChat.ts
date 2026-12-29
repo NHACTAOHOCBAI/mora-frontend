@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, type UseQueryOptions } from '@tanstack/react-query';
 import {
   getSpaceChatHistory,
   sendSpaceChatMessage,
@@ -9,7 +9,7 @@ import {
 } from '../services/chat-api';
 import type { Message } from '../types';
 
-export const useSpaceChatHistory = (spaceId: number, options?: any) => {
+export const useSpaceChatHistory = (spaceId: number, options?: Pick<UseQueryOptions<Message[]>, 'enabled'>) => {
   return useQuery<Message[]>({
     queryKey: ['chat-history', 'space', spaceId],
     queryFn: () => getSpaceChatHistory(spaceId),

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, Loader2, Plus, Save, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -28,20 +28,30 @@ export function AdminAiSettingsPage() {
     queryKey: [...historyQueryKey, historyPage],
     queryFn: () => adminApi.getAiSettingsHistory(historyPage),
   });
-  const [form, setForm] = useState<AdminAiSettingsUpdate | null>(null);
+  const [draft, setForm] = useState<AdminAiSettingsUpdate | null>(null);
   const [apiKey, setApiKey] = useState('');
   const [saving, setSaving] = useState(false);
   const [validating, setValidating] = useState(false);
   const [validation, setValidation] = useState<AiSettingsValidation | null>(null);
-  useEffect(() => { if (query.data) setForm({ chatModel: query.data.chatModel, parserModel: query.data.parserModel, embeddingModel: query.data.embeddingModel, vndPerUsd: query.data.vndPerUsd, pricingVersion: query.data.pricingVersion, modelPrices: query.data.modelPrices }); }, [query.data]);
   if (query.isError) return <div role="alert" className="p-4 text-sm">Không tải được cấu hình AI. <Button variant="outline" onClick={() => void query.refetch()}>Thử lại</Button></div>;
-  if (query.isLoading || !form) return <div className="p-6 text-sm text-muted-foreground">Đang tải cấu hình AI...</div>;
+  if (!query.data) return <div className="p-6 text-sm text-muted-foreground">Đang tải cấu hình AI...</div>;
   const currentSettings = query.data;
-  const setPrice = (model: string, field: keyof AiModelPrice, value: number) => setForm(current => current ? { ...current, modelPrices: { ...current.modelPrices, [model]: { ...current.modelPrices[model], [field]: value } } } : current);
+  const form = draft ?? {
+    chatModel: currentSettings.chatModel,
+    parserModel: currentSettings.parserModel,
+    embeddingModel: currentSettings.embeddingModel,
+    vndPerUsd: currentSettings.vndPerUsd,
+    pricingVersion: currentSettings.pricingVersion,
+    modelPrices: currentSettings.modelPrices,
+  };
+  const setPrice = (model: string, field: keyof AiModelPrice, value: number) => setForm(previous => {
+    const current = previous ?? form;
+    return { ...current, modelPrices: { ...current.modelPrices, [model]: { ...current.modelPrices[model], [field]: value } } };
+  });
   const models = Object.keys(form.modelPrices);
   const modelsValid = modelFields.every(([field]) => models.includes(form[field]));
-  const updateModel = (oldName: string, newName: string | null) => setForm(current => {
-    if (!current) return current;
+  const updateModel = (oldName: string, newName: string | null) => setForm(previous => {
+    const current = previous ?? form;
     const next = { ...current, modelPrices: { ...current.modelPrices } };
     if (newName) next.modelPrices[newName] = current.modelPrices[oldName];
     delete next.modelPrices[oldName];
@@ -70,6 +80,7 @@ export function AdminAiSettingsPage() {
     try {
       const saved = await adminApi.updateAiSettings({ ...form, apiKey: apiKey || undefined });
       setApiKey('');
+      setForm(null);
       queryClient.setQueryData(['adminAiSettings'], saved);
       setHistoryPage(0);
       void queryClient.invalidateQueries({ queryKey: historyQueryKey });

@@ -6,6 +6,7 @@ export interface UserResponse {
   fullName: string;
   avatarUrl?: string;
   role: Role;
+  authProvider?: 'LOCAL' | 'GOOGLE';
   active: boolean;
   emailVerifiedAt?: string;
   createdAt: string;

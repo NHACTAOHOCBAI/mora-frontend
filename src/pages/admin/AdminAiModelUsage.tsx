@@ -3,16 +3,15 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAdminAiSettings } from '@/features/admin/hooks/useAdminOperations';
 import type { AdminAiTokenCounts, AdminAiUsageBreakdown } from '@/features/admin/services/admin-api';
+import { formatTokenCount } from './format-token-count';
+
+const percentFormat = new Intl.NumberFormat('vi-VN', { style: 'percent', maximumFractionDigits: 1 });
 
 const tokenTypes = [
   { key: 'uncachedInputTokens', label: 'Đầu vào chưa cache', color: '#14b8a6' },
   { key: 'cachedInputTokens', label: 'Đầu vào từ cache', color: '#60a5fa' },
   { key: 'outputTokens', label: 'Đầu ra', color: '#818cf8' },
 ] as const;
-
-const integerFormat = new Intl.NumberFormat('vi-VN');
-const percentFormat = new Intl.NumberFormat('vi-VN', { style: 'percent', maximumFractionDigits: 1 });
-export const formatTokenCount = (value?: number) => value == null ? '—' : integerFormat.format(value);
 
 export function TokenComposition({ counts }: { counts: AdminAiTokenCounts }) {
   const categories = tokenTypes.map(type => ({ ...type, value: counts[type.key] ?? 0 }));

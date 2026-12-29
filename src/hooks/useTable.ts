@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import type { UseQueryResult } from "@tanstack/react-query";
 import {
@@ -39,7 +39,7 @@ interface UseTableProps<T> {
     use: (params: QueryParams) => UseQueryResult<unknown, Error>;
     columns: ColumnDef<T>[];
     defaultPageSize?: number;
-    dependencies?: any[];
+    dependencies?: readonly unknown[];
     extraParams?: QueryParams;
 }
 
@@ -101,9 +101,12 @@ const useTable = <T,>({ use, columns, defaultPageSize = 10, dependencies = [], e
     const [sorting, setSorting] = useState<SortingState>([]);
     const [rowSelection, setRowSelection] = useState({});
 
-    useEffect(() => {
-        setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-    }, dependencies);
+    const [previousDependencies, setPreviousDependencies] = useState(dependencies);
+    if (dependencies.length !== previousDependencies.length ||
+        dependencies.some((value, index) => !Object.is(value, previousDependencies[index]))) {
+        setPreviousDependencies(dependencies);
+        setPagination({ ...pagination, pageIndex: 0 });
+    }
 
     const { data, isFetching, isError, error, refetch } = use({
         ...extraParams,
@@ -115,7 +118,6 @@ const useTable = <T,>({ use, columns, defaultPageSize = 10, dependencies = [], e
     });
 
     const normalizedData = normalizePayload<T>(data);
-    console.log("useTable debugging - raw data:", data, "normalizedData:", normalizedData);
 
     const totalPages = useMemo(() => {
         return Math.max(
@@ -124,6 +126,7 @@ const useTable = <T,>({ use, columns, defaultPageSize = 10, dependencies = [], e
         );
     }, [normalizedData.pagination.total, pagination.pageSize]);
 
+    // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table exposes a mutable table instance.
     const table = useReactTable<T>({
         data: normalizedData.data,
         columns,

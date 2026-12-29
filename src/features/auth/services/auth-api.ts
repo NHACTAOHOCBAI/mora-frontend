@@ -13,6 +13,10 @@ export const authApi = {
     const response = await apiClient.post<ApiResponse<AuthResponse>>('/auth/login', data);
     return response.data.result;
   },
+  loginWithGoogle: async (credential: string): Promise<AuthResponse> => {
+    const response = await apiClient.post<ApiResponse<AuthResponse>>("/auth/google", { credential });
+    return response.data.result;
+  },
 
   register: async (data: { email: string; fullName: string; password: string; acceptsTerms: boolean; acceptsPrivacy: boolean }): Promise<UserResponse> => {
     const response = await apiClient.post<ApiResponse<UserResponse>>('/auth/register', data);
