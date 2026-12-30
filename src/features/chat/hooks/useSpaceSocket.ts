@@ -51,12 +51,16 @@ export const useSpaceSocket = ({
     if (!spaceId) return;
 
     const token = localStorage.getItem('token');
-    const backendUrl = import.meta.env.VITE_API_BASE_URL
-      ? import.meta.env.VITE_API_BASE_URL.replace(/\/api\/?$/, '')
+    const configuredApiUrl = import.meta.env.VITE_API_BASE_URL;
+    const backendUrl = configuredApiUrl
+      ? configuredApiUrl.replace(/\/api\/?$/, '')
       : 'http://localhost:8080';
+    const socketBaseUrl = backendUrl.startsWith('/')
+      ? window.location.origin
+      : backendUrl;
 
     // Chuyển đổi http/https sang ws/wss cho native WebSocket
-    const wsUrl = backendUrl.replace(/^http/, 'ws') + '/ws';
+    const wsUrl = socketBaseUrl.replace(/^http/, 'ws') + '/ws';
 
     const client = new Client({
       brokerURL: wsUrl,

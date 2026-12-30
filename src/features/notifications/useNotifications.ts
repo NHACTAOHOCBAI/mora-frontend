@@ -22,9 +22,11 @@ export function useNotificationSocket() {
         void cache.invalidateQueries({ queryKey: ["spaces"] });
       }
     };
-    const base = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8080").replace(/\/api\/?$/, "");
+    const configuredApiUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
+    const base = configuredApiUrl.replace(/\/api\/?$/, "");
+    const socketBaseUrl = base.startsWith("/") ? window.location.origin : base;
     const ws = new Client({
-      brokerURL: base.replace(/^http/, "ws") + "/ws",
+      brokerURL: socketBaseUrl.replace(/^http/, "ws") + "/ws",
       connectHeaders: { Authorization: "Bearer " + token },
       reconnectDelay: 4000,
       onConnect() {
