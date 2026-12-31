@@ -43,12 +43,14 @@ src/
 ## Khả năng hiện có
 
 - Landing page công khai tại `/`, cùng Điều khoản, Chính sách quyền riêng tư và Trợ giúp.
-- Đăng ký, đăng nhập, chấp nhận văn bản pháp lý, hồ sơ, đổi mật khẩu và khôi phục mật khẩu.
+- Đăng ký, đăng nhập bằng email hoặc Google, chấp nhận văn bản pháp lý, hồ sơ, đổi mật khẩu và khôi phục mật khẩu.
+- Thư viện tại `/library`, thông báo tại `/notifications`, gói sử dụng tại `/plans` và xác minh email tại `/verify-email`.
+- Ghi chú tại `/space/:spaceId/notes/:noteId?`. Backend trả `canWrite` cho Owner và Editor để giao diện bật chỉnh sửa; người xem có thể đọc ghi chú.
 - Dashboard tại `/app`: tạo, tham gia và quản lý Space học tập.
 - Tải PDF, theo dõi trạng thái xử lý, chọn tài liệu làm phạm vi hỏi đáp.
 - Chat nhóm realtime; hỏi AI dựa trên tài liệu với citation theo tài liệu/trang; ghim tin nhắn.
 - Tạo bộ ôn tập, flashcard và quiz từ tài liệu trong Space.
-- Trung tâm quản trị tại `/admin` cho Admin: tổng quan, thành viên, Space và tài liệu & xử lý.
+- Trung tâm quản trị tại `/admin` cho Admin: tổng quan, thành viên, Space, tài liệu và cấu hình AI (`/admin/settings`).
 
 Các trang nặng được lazy-load. Route `/app`, `/space/:spaceId` và các thao tác tài khoản yêu cầu đăng nhập; `/admin` yêu cầu `ROLE_ADMIN`.
 
@@ -80,7 +82,7 @@ sequenceDiagram
   WS-->>UI: Broadcast /topic/spaces/{id}/typing
 ```
 
-Kết nối STOMP dùng endpoint `/ws`, gửi JWT qua header `Authorization`, tự reconnect sau 3 giây và dùng heartbeat hai chiều mỗi 4 giây. Client chỉ subscribe các topic `/topic/spaces/{spaceId}/messages` và `/topic/spaces/{spaceId}/typing`; Backend quyết định quyền truy cập. Message AI có thể chứa `citations`, `condensedQuestion`, `promptSent` và danh sách document đã chọn để UI hiển thị câu trả lời có nguồn.
+Kết nối STOMP dùng endpoint `/ws`, gửi JWT qua header `Authorization`, tự reconnect sau 3 giây và dùng heartbeat hai chiều mỗi 4 giây. Space theo dõi tin nhắn, trạng thái đang nhập, ghim, ghi chú và tiến độ AI dưới `/topic/spaces/{spaceId}/`. Chuông thông báo dùng `/user/queue/notifications`. Citation trong phản hồi AI cho phép mở đúng tài liệu và trang PDF.
 
 Luồng agent, retrieval, fallback và cách tạo citation được mô tả chi tiết tại [kiến trúc chatbot của AI Service](../mora-ai/README.md#kiến-trúc-chatbot).
 
@@ -95,9 +97,12 @@ Tạo file `.env` trong thư mục này khi Backend không ở địa chỉ mặ
 
 ```env
 VITE_API_BASE_URL=http://localhost:8080/api
+VITE_GOOGLE_CLIENT_ID=
 ```
 
 Nếu không đặt biến trên, ứng dụng cũng dùng giá trị mặc định `http://localhost:8080/api`. URL WebSocket được suy ra từ cùng host, vì vậy không thêm hậu tố `/api` vào host WebSocket.
+
+Để bật nút Google Sign-In, đặt `VITE_GOOGLE_CLIENT_ID` bằng `GOOGLE_CLIENT_ID` của backend. Cả hai hook WebSocket bỏ hậu tố `/api`, đổi `http(s)` thành `ws(s)` và nối `/ws`. Khi dùng đường dẫn tương đối `/api`, reverse proxy cần chuyển tiếp cả `/ws`. Khởi động lại Vite sau khi đổi biến môi trường.
 
 ## Chạy local
 
@@ -118,18 +123,16 @@ npm run preview  # xem thử bản build
 
 ## Chạy bằng Docker
 
-Dockerfile build static site qua Nginx. Khi chạy cả hệ thống, dùng repository
-[`../mora-infra`](../mora-infra/README.md):
-
-```bash
-cd ../mora-infra
-cp .env.example .env
-docker compose --env-file .env up --build
+```powershell
+docker build --build-arg VITE_API_BASE_URL=http://localhost:8080/api -t mora-frontend .
+docker run --rm -p 5173:8080 mora-frontend
 ```
+
+Dockerfile phục vụ bản build bằng Nginx. Khi dùng Google Sign-In, truyền thêm build argument `VITE_GOOGLE_CLIENT_ID`.
 
 ## Liên quan đến các service khác
 
 - Cài và chạy Backend tại [`../mora-backend/README.md`](../mora-backend/README.md).
 - Cài và chạy AI Service tại [`../mora-ai/README.md`](../mora-ai/README.md).
-- Chạy toàn bộ stack qua Docker Compose tại [`../mora-infra/README.md`](../mora-infra/README.md).
+- Chạy toàn bộ stack qua Docker Compose tại [`../deploy/README.md`](../deploy/README.md).
 - Không đặt API key, mật khẩu cơ sở dữ liệu hay secret trong frontend.
