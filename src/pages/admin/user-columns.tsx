@@ -7,7 +7,7 @@ import { Link } from "react-router-dom";
 
 export const userColumns = (
     onEdit: (user: UserResponse) => void,
-    onDelete: (id: number) => Promise<void>,
+    onStatus: (id: number, active: boolean) => Promise<void>,
     onImpersonate: (id: number) => void
 ): ColumnDef<UserResponse>[] => [
     {
@@ -94,6 +94,6 @@ export const userColumns = (
     {
         id: "actions",
         header: () => <div className="text-right pr-4">Thao tác</div>,
-        cell: ({ row }) => <AdminUserActions user={row.original} onEdit={onEdit} onDelete={onDelete} onImpersonate={onImpersonate} />,
+        cell: ({ row }) => <AdminUserActions key={row.original.id} user={row.original} onEdit={onEdit} onStatus={onStatus} onImpersonate={onImpersonate} />,
     },
 ];

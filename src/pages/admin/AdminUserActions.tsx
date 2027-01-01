@@ -1,4 +1,5 @@
-import { MoreHorizontal, Edit, Eye, Trash2, LogIn } from "lucide-react";
+import { MoreHorizontal, Edit, Eye, Lock, LockOpen, LogIn } from "lucide-react";
+import { useAuth } from "@/features/auth/hooks/useAuth";
 import { Link } from "react-router-dom";
 import { useRef, useState } from "react";
 
@@ -19,23 +20,26 @@ import { getErrorMessage } from "@/lib/api-error";
 type UserActions = {
     user: UserResponse;
     onEdit: (user: UserResponse) => void;
-    onDelete: (id: number) => Promise<void>;
+    onStatus: (id: number, active: boolean) => Promise<void>;
     onImpersonate: (id: number) => void;
 };
 
-export function AdminUserActions({ user, onEdit, onDelete, onImpersonate }: UserActions) {
+export function AdminUserActions({ user, onEdit, onStatus, onImpersonate }: UserActions) {
+    const { user: currentUser } = useAuth();
+    const action = user.active ? "Khóa tài khoản" : "Mở khóa tài khoản";
+    const StatusIcon = user.active ? Lock : LockOpen;
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState("");
     const cancel = useRef<HTMLButtonElement>(null);
     const menuTrigger = useRef<HTMLButtonElement>(null);
 
-    async function confirmDelete() {
+    async function confirmStatus() {
         if (pending) return;
         setPending(true);
         setError("");
         try {
-            await onDelete(user.id);
+            await onStatus(user.id, !user.active);
             setConfirmOpen(false);
         } catch (cause) {
             setError(getErrorMessage(cause));
@@ -73,36 +77,42 @@ export function AdminUserActions({ user, onEdit, onDelete, onImpersonate }: User
                         <span>Chỉnh sửa</span>
                     </DropdownMenuItem>
 
-                    {/* Impersonate Action */}
-                    <DropdownMenuItem
-                        onClick={() => onImpersonate(user.id)}
-                        className="cursor-pointer max-md:min-h-11 whitespace-normal"
-                    >
-                        <LogIn className="w-4 h-4 mr-2" />
-                        <span>Đăng nhập dưới tư cách người này</span>
-                    </DropdownMenuItem>
-
-                    <DropdownMenuSeparator className="bg-border" />
-                    <DropdownMenuItem variant="destructive" className="cursor-pointer max-md:min-h-11"
-                        onClick={() => { setError(""); setConfirmOpen(true); }}>
-                        <Trash2 className="w-4 h-4 mr-2" />
-                        <span>Xóa thành viên</span>
-                    </DropdownMenuItem>
+                    {user.active && (
+                        <DropdownMenuItem onClick={() => onImpersonate(user.id)} className="cursor-pointer max-md:min-h-11">
+                            <LogIn className="size-4 mr-2" />
+                            Đăng nhập với tư cách
+                        </DropdownMenuItem>
+                    )}
+                    {currentUser && currentUser.id !== user.id && <>
+                        <DropdownMenuSeparator className="bg-border" />
+                        <DropdownMenuItem
+                            variant={user.active ? "destructive" : "default"}
+                            className={user.active ? "cursor-pointer max-md:min-h-11" : "cursor-pointer max-md:min-h-11 text-emerald-600 dark:text-emerald-400"}
+                            onClick={() => { setError(""); setConfirmOpen(true); }}
+                        >
+                            <StatusIcon className="size-4 mr-2" />
+                            {action}
+                        </DropdownMenuItem>
+                    </>}
                 </DropdownMenuContent>
             </DropdownMenu>
             <Dialog open={confirmOpen} onOpenChange={open => { if (!pending) setConfirmOpen(open); }}>
                 <DialogContent showCloseButton={false} initialFocus={cancel} finalFocus={menuTrigger}>
                     <DialogHeader>
-                        <DialogTitle className="break-words">Xóa thành viên {user.fullName || user.email}?</DialogTitle>
+                        <DialogTitle>{action}?</DialogTitle>
                         <DialogDescription className="break-words">
-                            Tài khoản {user.email} cùng các không gian học tập, tài liệu và lịch sử chat liên quan sẽ bị xóa vĩnh viễn.
+                            <span className="block font-medium text-foreground">{user.fullName}</span>
+                            <span className="mb-3 block">{user.email}</span>
+                            {user.active
+                                ? "Người dùng sẽ bị đăng xuất khỏi tất cả thiết bị và chỉ có thể đăng nhập lại sau khi được mở khóa. Toàn bộ dữ liệu học tập sẽ được giữ lại."
+                                : "Người dùng có thể đăng nhập và sử dụng lại tài khoản."}
                         </DialogDescription>
                     </DialogHeader>
                     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                     <DialogFooter>
                         <Button ref={cancel} variant="outline" disabled={pending} onClick={() => setConfirmOpen(false)}>Hủy</Button>
-                        <Button variant="destructive" disabled={pending} onClick={() => void confirmDelete()}>
-                            {pending ? "Đang xóa…" : "Xóa thành viên"}
+                        <Button variant={user.active ? "destructive" : "default"} disabled={pending} onClick={() => void confirmStatus()}>
+                            <StatusIcon className="size-4" />{pending ? "Đang xử lý…" : action}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

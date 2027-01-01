@@ -23,10 +23,11 @@ export const useAdminUsers = (params?: QueryParams) => {
     },
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: (id: number) => adminApi.deleteUser(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['adminUsers'] });
+  const statusMutation = useMutation({
+    mutationFn: ({ id, active }: { id: number; active: boolean }) => adminApi.updateStatus(id, active),
+    onSuccess: user => {
+      void queryClient.invalidateQueries({ queryKey: ['adminUsers'] });
+      void queryClient.invalidateQueries({ queryKey: ['adminUser', user.id] });
     },
   });
 
@@ -37,7 +38,6 @@ export const useAdminUsers = (params?: QueryParams) => {
     refetch: usersQuery.refetch,
     updateUser: updateMutation.mutateAsync,
     isUpdating: updateMutation.isPending,
-    deleteUser: deleteMutation.mutateAsync,
-    isDeleting: deleteMutation.isPending,
+    updateStatus: statusMutation.mutateAsync,
   };
 };

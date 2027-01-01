@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAdminDocument, useAdminSpace, useAdminUser } from '@/features/admin/hooks/useAdminOperations';
 import { StatusBadge, bytes, dateTime } from './admin-utils';
+import { AdminAiUsageSummary } from './AdminAiUsageSummary';
 
 const Back = ({ to, label }: { to: string; label: string }) => <Button variant="ghost" size="sm" className="-ml-2" nativeButton={false} role="link" render={<Link to={to} />}><ArrowLeft className="size-4" />{label}</Button>;
 const Loading = () => <div className="rounded-xl border p-8 text-sm text-muted-foreground">Đang tải dữ liệu...</div>;
@@ -49,6 +50,7 @@ export function AdminSpaceDetailPage() {
       <p className="mt-6 max-w-3xl text-sm leading-6 text-muted-foreground">{description || emptyDescription}</p>
       <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 type-meta text-muted-foreground"><span className="inline-flex items-center gap-1.5"><CalendarDays className="size-3.5" />Tạo {dateTime(space.createdAt)}</span><span className="inline-flex items-center gap-1.5"><History className="size-3.5" />Hoạt động {dateTime(space.lastActivityAt)}</span></div>
     </section>
+    <AdminAiUsageSummary kind="spaces" id={space.id} />
     <Tabs defaultValue="overview">
       <TabsList variant="line" className="w-full min-w-0 max-w-full max-md:min-h-13 overflow-x-auto overflow-y-hidden justify-start gap-4 border-b px-0 pb-1"><TabsTrigger value="overview" className="flex-none px-2">Tổng quan</TabsTrigger><TabsTrigger value="members" className="flex-none px-2">Thành viên <span className="text-muted-foreground">({members.length})</span></TabsTrigger><TabsTrigger value="documents" className="flex-none px-2">Tài liệu <span className="text-muted-foreground">({documents.length})</span></TabsTrigger></TabsList>
       <TabsContent value="overview" className="pt-5"><Card><CardHeader><CardTitle>Tổng quan Space</CardTitle><CardDescription>Thông tin cơ bản và tình trạng hiện tại của không gian học tập.</CardDescription></CardHeader><CardContent className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4"><Meta label="Owner" value={space.ownerName} /><Meta label="Thành viên" value={`${space.memberCount} người`} /><Meta label="Tài liệu" value={`${space.documentCount} tài liệu`} /><Meta label="Hoạt động gần nhất" value={dateTime(space.lastActivityAt)} /></CardContent></Card></TabsContent>
@@ -142,6 +144,7 @@ export function AdminUserDetailPage() {
         <Meta label="Ngày tham gia" value={new Date(user.createdAt).toLocaleDateString('vi-VN')} />
       </div>
     </header>
+    <AdminAiUsageSummary kind="users" id={user.id} />
     <Tabs defaultValue="spaces">
       <TabsList variant="line" className="w-full justify-start gap-2 overflow-x-auto px-0 pb-1">
         <TabsTrigger value="spaces" className="flex-none"><FolderOpen />Không gian ({totalSpaces})</TabsTrigger>

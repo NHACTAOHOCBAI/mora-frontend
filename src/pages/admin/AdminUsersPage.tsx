@@ -40,20 +40,15 @@ const roleLabels = {
   "ROLE_ADMIN": "Quản trị viên"
 };
 
-const statusLabels = {
-  "true": "Hoạt động",
-  "false": "Khóa tài khoản"
-};
 
 export const AdminUsersPage: React.FC = () => {
   const queryClient = useQueryClient();
-  const { updateUser, deleteUser } = useAdminUsers();
+  const { updateUser, updateStatus } = useAdminUsers();
   const [roleFilter, setRoleFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
 
   // Edit Dialog States
   const [userToEdit, setUserToEdit] = useState<UserResponse | null>(null);
-  const [editActive, setEditActive] = useState<boolean>(true);
   const [editRole, setEditRole] = useState<Role>('ROLE_USER');
   const [editPlan, setEditPlan] = useState<PlanTier>('FREE');
   const planMutation = useMutation({ mutationFn: ({ id, plan }: { id: number; plan: PlanTier }) => adminApi.updateUserPlan(id, plan), onSuccess: () => queryClient.invalidateQueries({ queryKey: ['adminUsers'] }) });
@@ -61,7 +56,6 @@ export const AdminUsersPage: React.FC = () => {
 
   const handleEditClick = (user: UserResponse) => {
     setUserToEdit(user);
-    setEditActive(user.active);
     setEditRole(user.role);
     setEditPlan(user.planTier ?? 'FREE');
   };
@@ -72,7 +66,6 @@ export const AdminUsersPage: React.FC = () => {
       await updateUser({
         id: userToEdit.id,
         data: {
-          active: editActive,
           role: editRole,
         },
       });
@@ -84,9 +77,9 @@ export const AdminUsersPage: React.FC = () => {
     }
   };
 
-  const handleDeleteConfirm = async (userId: number) => {
-    await deleteUser(userId);
-    toast.success('Xóa thành viên thành công!');
+  const handleStatus = async (id: number, active: boolean) => {
+    await updateStatus({ id, active });
+    toast.success(active ? 'Đã mở khóa tài khoản.' : 'Đã khóa tài khoản.');
   };
 
   const handleRefresh = () => {
@@ -114,7 +107,7 @@ export const AdminUsersPage: React.FC = () => {
       <h1 className="type-page-title">Quản lý thành viên</h1>
 
       <CrudTable<UserResponse>
-        columns={userColumns(handleEditClick, handleDeleteConfirm, handleImpersonate)}
+        columns={userColumns(handleEditClick, handleStatus, handleImpersonate)}
         useQuery={useAdminUsersQuery}
         filterPlaceholder="Tìm theo họ tên hoặc email..."
         showSort
@@ -156,7 +149,7 @@ export const AdminUsersPage: React.FC = () => {
           <DialogHeader>
             <DialogTitle className="type-card-title">Chỉnh sửa thành viên</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Thay đổi vai trò và trạng thái hoạt động của tài khoản người dùng.
+              Cập nhật vai trò và gói sử dụng.
             </DialogDescription>
           </DialogHeader>
 
@@ -194,17 +187,7 @@ export const AdminUsersPage: React.FC = () => {
                 </Select>
               </div>
 
-              <div className="space-y-2">
-                <label htmlFor="member-status" className="text-xs font-semibold text-muted-foreground">Trạng thái hoạt động</label>
-                <Select items={statusLabels} value={String(editActive)} onValueChange={value => { if (value) setEditActive(value === "true"); }}>
-                  <SelectTrigger id="member-status" className="w-full"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(statusLabels).map(([value, title]) => (
-                      <SelectItem key={value} value={value}>{title}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+
             </div>
           )}
 

@@ -5,7 +5,6 @@ import type { ApiResponse } from '@/features/chat/types';
 import type { Entitlement, PlanTier } from '@/features/billing/services/billing-api';
 
 export interface AdminUserUpdateRequest {
-  active: boolean;
   role: Role;
 }
 
@@ -83,8 +82,9 @@ export const adminApi = {
   },
   updateUserPlan: async (id: number, plan: PlanTier): Promise<Entitlement> => (await apiClient.patch<ApiResponse<Entitlement>>(`/admin/users/${id}/plan`, { plan })).data.result,
 
-  deleteUser: async (id: number): Promise<void> => {
-    await apiClient.delete<ApiResponse<void>>(`/admin/users/${id}`);
+  updateStatus: async (id: number, active: boolean): Promise<UserResponse> => {
+    const response = await apiClient.patch<ApiResponse<UserResponse>>(`/admin/users/${id}/status`, { active });
+    return response.data.result;
   },
 
   impersonateUser: async (id: number): Promise<AuthResponse> => {
