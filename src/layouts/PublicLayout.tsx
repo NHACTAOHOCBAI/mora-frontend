@@ -28,6 +28,7 @@ export const PublicLayout = () => {
     ["features", "Tính năng"],
     ["use-cases", "Tình huống học"],
     ["how-it-works", "Cách hoạt động"],
+    ["plans", "Gói sử dụng"],
     ["faq", "Câu hỏi"],
   ];
   const navigation = isLanding && (
@@ -61,7 +62,7 @@ export const PublicLayout = () => {
     <div className="flex min-h-dvh flex-col bg-background text-foreground transition-colors duration-200">
       <AppHeader navigation={navigation} actions={renderActions()} mobileActions={mobileActions} />
       <main className="relative flex min-w-0 flex-1 flex-col"><Outlet /></main>
-      <SiteFooter />
+      <SiteFooter landing={isLanding} />
     </div>
   );
 };

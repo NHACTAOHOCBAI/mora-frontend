@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
-import { BookOpen, MessageSquare, NotebookPen, PanelLeft, Settings, X } from "lucide-react";
+import { SpaceHeader } from "./SpaceHeader";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { PdfViewer } from "@/features/chat/components/PdfViewer";
 import type { SpaceResponse } from "@/features/chat/types";
 import { SpaceSidebar } from "./components/SpaceSidebar";
-import { NoteCountBadge } from "@/features/notes/NoteCountBadge";
 import type { useSpacePanels } from "./useSpacePanels";
 
 type Props = {
@@ -22,46 +21,10 @@ export function SpaceWorkspace({ spaceId, space, isSpaceLoading, active, panels,
   const { user: currentUser } = useAuth();
   const { isSidebarCollapsed, setIsSidebarCollapsed, selectedDocument, setSelectedDocument,
     citationPage, setCitationPage, showBookmarks, setShowBookmarks } = panels;
-  const base = `/space/${spaceId}`;
-  const tabs = [
-    { key: "chat", label: "Hỏi đáp", icon: MessageSquare, to: base },
-    { key: "study", label: "Ôn tập", icon: BookOpen, to: base + "?view=study" },
-    { key: "notes", label: "Ghi chú", icon: NotebookPen, to: base + "/notes" },
-    { key: "settings", label: "Cài đặt", icon: Settings, to: base + "/settings" },
-  ];
   return (
     <div className="flex flex-1 min-h-0 flex-col overflow-hidden bg-background text-foreground transition-colors duration-200">
-      <div className="flex shrink-0 flex-wrap items-center gap-x-3 border-b border-border bg-card px-3 md:flex-nowrap md:px-6">
-        <div className="flex h-14 min-w-0 flex-1 items-center gap-2 [@media(max-height:400px)]:h-10">
-            <Button
-              variant="ghost"
-              size="icon"
-              id="space-documents-toggle"
-              aria-label="Đóng/mở tài liệu"
-              aria-expanded={!isSidebarCollapsed}
-              aria-controls="space-documents-sidebar"
-              onClick={() => setIsSidebarCollapsed((v) => !v)}
-            >
-              <PanelLeft className="size-4" />
-            </Button>
-            <div className="min-w-0 truncate text-sm">
-              <Link to="/app" className="text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">Không gian học tập</Link>
-              <span className="mx-2 text-muted-foreground" aria-hidden="true">/</span>
-              <h1 className="inline font-semibold" title={space?.name || "Đang tải..."}>{space?.name || "Đang tải..."}</h1>
-            </div>
-        </div>
-        <nav aria-label="Không gian học" className="order-3 flex h-11 w-full gap-1 overflow-x-auto md:order-none md:w-auto">
-          {tabs.map(({ key, label, icon: Icon, to }) => (
-            <Link key={key} to={to} aria-current={active === key ? "page" : undefined}
-              className="relative inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-3 text-sm font-semibold text-muted-foreground hover:text-foreground aria-[current=page]:text-primary focus-visible:outline-2 focus-visible:outline-ring lg:px-4">
-              <Icon className="size-4" aria-hidden="true" />
-              {label}
-              {key === "notes" && <NoteCountBadge spaceId={spaceId} />}
-              {active === key && <span aria-hidden="true" className="absolute bottom-0 inset-x-3 h-0.5 rounded-full bg-primary" />}
-            </Link>
-          ))}
-        </nav>
-      </div>
+      <SpaceHeader spaceId={spaceId} spaceName={space?.name} active={active}
+        isSidebarCollapsed={isSidebarCollapsed} onToggleSidebar={() => setIsSidebarCollapsed(value => !value)} />
       <div className="flex flex-1 min-h-0 relative">
         {/* 1. Left Sidebar */}
         <SpaceSidebar
