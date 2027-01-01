@@ -61,6 +61,7 @@ export const useCreateSpace = () => {
     mutationFn: ({ name, description }: { name: string; description: string }) => 
       createSpace(name, description),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['billing-entitlement'] });
       queryClient.invalidateQueries({ queryKey: ['spaces'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['library'] });
@@ -73,6 +74,7 @@ export const useDeleteSpace = () => {
   return useMutation({
     mutationFn: (id: number) => deleteSpace(id),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['billing-entitlement'] });
       queryClient.invalidateQueries({ queryKey: ['spaces'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['library'] });
@@ -151,6 +153,7 @@ export const useRemoveSpaceMember = () => {
     onSuccess: (_, { spaceId }) => {
       queryClient.invalidateQueries({ queryKey: ['space-members', spaceId] });
       queryClient.invalidateQueries({ queryKey: ['space', spaceId] });
+      queryClient.invalidateQueries({ queryKey: ['billing-entitlement'] });
       queryClient.invalidateQueries({ queryKey: ['spaces'] });
     },
   });

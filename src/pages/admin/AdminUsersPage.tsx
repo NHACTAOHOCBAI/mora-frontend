@@ -3,14 +3,11 @@ import { setSessionToken } from '@/features/auth/session';
 import { useAdminUsers, useAdminUsersQuery } from '@/features/admin/hooks/useAdminUsers';
 import { adminApi } from '@/features/admin/services/admin-api';
 import { Button } from '@/components/ui/button';
+import { AddMemberDialog } from './AddMemberDialog';
 import { RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { getErrorMessage } from '@/lib/api-error';
 import CrudTable from '@/components/crud_table/crud-table';
-import { AdminViewToggle } from './AdminViewToggle';
-import { useAdminView } from './useAdminView';
-import { Skeleton } from '@/components/ui/skeleton';
-import { AdminUserCard } from './AdminUserCard';
 import { userColumns } from './user-columns';
 import type { UserResponse, Role } from '@/features/auth/types';
 import { useQueryClient } from '@tanstack/react-query';
@@ -33,7 +30,6 @@ import {
 } from '@/components/ui/select';
 
 export const AdminUsersPage: React.FC = () => {
-  const { view, setView } = useAdminView();
   const queryClient = useQueryClient();
   const { updateUser, deleteUser } = useAdminUsers();
 
@@ -62,7 +58,7 @@ export const AdminUsersPage: React.FC = () => {
           role: editRole,
         },
       });
-      if (editPlan !== (userToEdit.planTier ?? 'FREE')) await planMutation.mutateAsync({ id: userToEdit.id, plan: editPlan });
+      if (editRole !== "ROLE_ADMIN" && editPlan !== (userToEdit.planTier ?? 'FREE')) await planMutation.mutateAsync({ id: userToEdit.id, plan: editPlan });
       toast.success('Cập nhật thông tin thành viên thành công!');
       setUserToEdit(null);
     } catch (err: unknown) {
@@ -97,37 +93,20 @@ export const AdminUsersPage: React.FC = () => {
 
   return (
     <div className="space-y-4 w-full">
-      <div>
-        <h1 className="type-page-title">Quản lý thành viên</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Danh sách tất cả người dùng hệ thống. Bạn có thể thay đổi vai trò hoặc khóa/mở khóa tài khoản thành viên.
-        </p>
-      </div>
+      <h1 className="type-page-title">Quản lý thành viên</h1>
 
       <CrudTable<UserResponse>
         columns={userColumns(handleEditClick, handleDeleteConfirm, handleImpersonate)}
         useQuery={useAdminUsersQuery}
-        renderCustomView={view === 'grid' ? (users, loading) => (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {loading ? Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-44 rounded-xl" />)
-              : users.length ? users.map(user => (
-                <AdminUserCard key={user.id} user={user} onEdit={handleEditClick}
-                  onDelete={handleDeleteConfirm} onImpersonate={handleImpersonate} />
-              )) : <p className="col-span-full py-10 text-center text-sm text-muted-foreground">Không tìm thấy thành viên.</p>}
-          </div>
-        ) : undefined}
         filterPlaceholder="Lọc theo tên, email, họ tên..."
       >
-        <AdminViewToggle view={view} onChange={setView} />
-        <Button
-          variant="outline"
-          size="sm"
-          className="ml-2 h-8 cursor-pointer"
-          onClick={handleRefresh}
-        >
-          <RefreshCw className="size-4" />
-          Tải lại<span className="hidden md:inline"> dữ liệu</span>
-        </Button>
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          <Button variant="outline" size="sm" className="h-8 cursor-pointer" onClick={handleRefresh}>
+            <RefreshCw className="size-4" />
+            Tải lại<span className="hidden md:inline"> dữ liệu</span>
+          </Button>
+          <AddMemberDialog />
+        </div>
       </CrudTable>
 
       {/* Edit User Dialog */}
@@ -149,14 +128,14 @@ export const AdminUsersPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="space-y-2">
+              {editRole !== 'ROLE_ADMIN' && <div className="space-y-2">
                 <label className="text-xs font-semibold text-muted-foreground">Gói sử dụng</label>
                 <Select value={editPlan} onValueChange={(val) => setEditPlan(val as PlanTier)}>
                   <SelectTrigger className="w-full border border-border cursor-pointer"><SelectValue /></SelectTrigger>
                   <SelectContent><SelectItem value="FREE">Free · 2 Space · 300k token</SelectItem><SelectItem value="PRO">Pro · 10 Space · 3M token</SelectItem><SelectItem value="TEAM">Team · 25 Space · 12M token</SelectItem></SelectContent>
                 </Select>
                 <p className="type-meta text-muted-foreground">Nâng gói có hiệu lực ngay; hạ gói áp dụng ở chu kỳ tiếp theo.</p>
-              </div>
+              </div>}
 
               <div className="space-y-2">
                 <label className="text-xs font-semibold text-muted-foreground">Vai trò thành viên</label>

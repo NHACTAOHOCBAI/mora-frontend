@@ -55,6 +55,10 @@ export interface AiSettingsHistoryEntry {
 }
 
 export const adminApi = {
+  createMember: async (data: { fullName: string; email: string; password: string }) => {
+    const response = await apiClient.post<ApiResponse<UserResponse>>('/admin/users', data);
+    return response.data.result;
+  },
   getAllUsers: async (params?: QueryParams): Promise<PageResponse<UserResponse>> => {
     const response = await apiClient.get<ApiResponse<PageResponse<UserResponse>>>('/admin/users', { params });
     return response.data.result;

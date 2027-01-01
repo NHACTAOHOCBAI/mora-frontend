@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Loader2, Sparkles, Settings } from 'lucide-react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Loader2 } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { UsageMeter } from '@/features/billing/components/UsageMeter';
@@ -11,18 +11,123 @@ import { getErrorMessage } from '@/lib/api-error';
 import { toast } from 'sonner';
 
 export function PlansPage() {
-  const entitlement = useEntitlement();
-  const [selected, setSelected] = useState<Plan | null>(null);
   const client = useQueryClient();
-  const change = useMutation({ mutationFn: (plan: PlanTier) => billingApi.changePlan(plan), onSuccess: () => { client.invalidateQueries({ queryKey: ['billing-entitlement'] }); client.invalidateQueries({ queryKey: ['currentUser'] }); setSelected(null); toast.success('Đã cập nhật gói sử dụng.'); }, onError: e => toast.error(getErrorMessage(e)) });
-  if (entitlement.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-7 animate-spin text-primary" /></div>;
-  if (entitlement.isError || !entitlement.data) return <div className="mx-auto max-w-3xl p-8"><p className="text-destructive">Không thể tải thông tin gói. Vui lòng thử lại.</p></div>;
-  const data = entitlement.data; const atLimit = data.tokensUsed >= data.tokenLimit;
-  return <div className="mx-auto w-full max-w-6xl space-y-7 p-4 sm:p-6 md:p-8">
-    <header className="max-w-2xl"><h1 className="type-page-title">Quản lý khả năng học cùng Mora</h1><p className="mt-2 text-sm leading-6 text-muted-foreground">Theo dõi quota của các Space bạn sở hữu và kích hoạt gói phù hợp khi cần.</p></header>
-    {data.tokensUsed / data.tokenLimit >= .8 && <div className={`rounded-xl border p-4 text-sm ${atLimit ? 'border-destructive/30 bg-destructive/5' : 'border-amber-500/30 bg-amber-500/5'}`}><strong>{atLimit ? 'Bạn đã dùng hết quota token AI.' : 'Quota AI sắp cạn.'}</strong><span className="ml-1 text-muted-foreground">Chọn gói phù hợp để tiếp tục tạo nội dung và hỏi AI.</span></div>}
-    <section className="grid gap-4 md:grid-cols-2"><article className="rounded-2xl border bg-card p-5"><div className="mb-5 flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-sm font-semibold">Token AI đã dùng</h2><span className="text-sm font-semibold tabular-nums">{data.tokensUsed.toLocaleString('vi-VN')} / {data.tokenLimit.toLocaleString('vi-VN')} token</span></div><UsageMeter label="" used={data.tokensUsed} limit={data.tokenLimit} suffix=" token" /></article><article className="flex flex-col justify-between rounded-2xl border bg-card p-5 sm:flex-row sm:items-center sm:gap-5"><div><p className="text-sm font-semibold">Bạn đang dùng gói {data.planName}</p><p className="mt-1 text-sm text-muted-foreground">Làm mới vào ngày {new Date(data.periodEndsAt).toLocaleDateString('vi-VN')} hằng tháng{data.scheduledPlan ? ` · Đã đặt lịch chuyển sang ${data.scheduledPlan}` : ''}</p></div><a href="#chon-goi" className="mt-4 inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors hover:bg-muted sm:mt-0"><Settings className="size-4" />Quản lý gói</a></article></section>
-    <section id="chon-goi"><div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><h2 className="type-section-title">Chọn gói</h2><p className="mt-1 text-sm text-muted-foreground">Nâng gói có hiệu lực ngay. Hạ gói áp dụng từ tháng kế tiếp.</p></div><Link to="/app" className="text-sm font-medium text-primary hover:underline">Về Space</Link></div><div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{(['FREE','PRO','TEAM'] as PlanTier[]).map(code => { const plan: Plan = ({ FREE: { code:'FREE', name:'Miễn phí', maxOwnedSpaces:2, tokenLimit:300000 }, PRO: { code:'PRO', name:'Pro', maxOwnedSpaces:10, tokenLimit:3000000 }, TEAM: { code:'TEAM', name:'Team', maxOwnedSpaces:25, tokenLimit:12000000 } } as Record<PlanTier, Plan>)[code]; const active = plan.code === data.plan; const upgrade = plan.tokenLimit > data.tokenLimit; return <article key={plan.code} className={`flex min-h-[340px] flex-col overflow-hidden rounded-2xl border bg-card ${active ? 'border-foreground/25 shadow-sm' : 'border-border'}`}><div className="flex flex-1 flex-col p-6"><div className="flex flex-wrap items-start justify-between gap-2"><h3 className="text-xl font-semibold">{plan.name}</h3>{active && <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold"><Check className="size-3.5" />Đang dùng</span>}</div><div className="mt-6"><p className="text-2xl font-semibold tabular-nums">{plan.tokenLimit.toLocaleString('vi-VN')}<span className="ml-1 text-sm font-normal text-muted-foreground">token / tháng</span></p><p className="mt-1 text-sm text-muted-foreground">{plan.maxOwnedSpaces} Space sở hữu</p></div><Button className="mt-6 w-full" variant={active ? 'secondary' : upgrade ? 'default' : 'outline'} disabled={active} onClick={() => setSelected(plan)}>{active ? 'Đang dùng' : upgrade ? 'Kích hoạt gói' : 'Chuyển sang gói này'}</Button></div><ul className="space-y-3 bg-muted/45 px-6 py-5 text-sm text-foreground"><li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-foreground" />Hỏi đáp AI theo tài liệu</li><li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-foreground" />Tạo và quản lý Space học tập</li><li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-foreground" />Cộng tác cùng thành viên</li></ul></article>; })}</div></section>
-    <Dialog open={!!selected} onOpenChange={open => !open && setSelected(null)}><DialogContent><DialogHeader><DialogTitle>{selected && selected.tokenLimit < data.tokenLimit ? `Chuyển sang gói ${selected.name}` : `Kích hoạt gói ${selected?.name}`}</DialogTitle><DialogDescription>{selected && selected.tokenLimit < data.tokenLimit ? 'Gói mới sẽ được áp dụng từ tháng kế tiếp.' : 'Gói sẽ được cập nhật ngay. Tháng token mới bắt đầu từ thời điểm kích hoạt.'}</DialogDescription></DialogHeader>{selected && <div className="rounded-lg bg-muted p-3 text-sm"><p>{selected.maxOwnedSpaces} Space sở hữu</p><p>{selected.tokenLimit.toLocaleString('vi-VN')} token mỗi tháng</p></div>}<DialogFooter><Button variant="outline" onClick={() => setSelected(null)}>Hủy</Button><Button disabled={change.isPending} onClick={() => selected && change.mutate(selected.code)}>{change.isPending && <Loader2 className="size-4 animate-spin" />}<Sparkles className="size-4" />Xác nhận</Button></DialogFooter></DialogContent></Dialog>
-  </div>;
+  const { data, isError, refetch } = useEntitlement();
+  const plans = useQuery({
+    queryKey: ['billing-plans'],
+    queryFn: billingApi.plans,
+    enabled: !!data && !data.unlimited,
+  });
+  const [selected, setSelected] = useState<Plan | null>(null);
+  const change = useMutation({
+    mutationFn: (target: PlanTier | null) =>
+      target ? billingApi.changePlan(target) : billingApi.cancelScheduledPlan(),
+    onSuccess: async (updated, target) => {
+      await client.cancelQueries({ queryKey: ['billing-entitlement'] });
+      client.setQueryData(['billing-entitlement'], updated);
+      void client.invalidateQueries({ queryKey: ['currentUser'] });
+      setSelected(null);
+      if (!target) toast.success('Đã hủy lịch hạ gói.');
+      else if (updated.scheduledPlan) toast.success('Đã đặt lịch chuyển gói vào kỳ tiếp theo.');
+      else toast.success(`Đã kích hoạt gói ${updated.planName}. Bạn có ${updated.maxOwnedSpaces} Space và ${updated.tokenLimit.toLocaleString('vi-VN')} token AI mỗi tháng.`);
+    },
+    onError: error => toast.error(getErrorMessage(error)),
+  });
+
+  if (data?.unlimited) return (
+    <section className="mx-auto max-w-xl space-y-4 p-8">
+      <h1 className="type-page-title">Quản trị viên</h1>
+      <p>Bạn có thể tạo Space và sử dụng AI không giới hạn.</p>
+      <Link className="underline" to="/app">Về Space</Link>
+    </section>
+  );
+  if (isError || plans.isError) return (
+    <div className="space-y-4 p-8">
+      <p>Không thể tải thông tin gói.</p>
+      <Button onClick={() => { void refetch(); void plans.refetch(); }}>Thử lại</Button>
+    </div>
+  );
+  if (!data || !plans.data) return <Loader2 aria-label="Đang tải gói" className="m-auto animate-spin" />;
+
+  const renewal = new Date(data.periodEndsAt).toLocaleDateString('vi-VN');
+  const scheduled = plans.data.find(plan => plan.code === data.scheduledPlan);
+  return (
+    <div className="mx-auto w-full max-w-6xl space-y-7 p-4 sm:p-6 md:p-8">
+      <header className="space-y-2">
+        <h1 className="type-page-title">Gói sử dụng</h1>
+        <p className="text-sm text-muted-foreground">Các Space bạn sở hữu dùng chung hạn mức AI, bao gồm cả lượt dùng của thành viên.</p>
+      </header>
+      <section className="space-y-5 rounded-2xl border bg-card p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg font-semibold">Gói {data.planName}</h2>
+          <p className="text-sm text-muted-foreground">Làm mới hạn mức AI ngày {renewal}</p>
+        </div>
+        <div className="grid gap-6 sm:grid-cols-2">
+          <UsageMeter label="Token AI" used={data.tokensUsed} limit={data.tokenLimit} suffix=" token" />
+          <UsageMeter label="Space sở hữu" used={data.ownedSpaces} limit={data.maxOwnedSpaces} suffix=" Space" />
+        </div>
+        {data.tokensUsed >= data.tokenLimit * 0.8 && (
+          <p className="text-sm font-medium" role="status">
+            {data.tokensRemaining ? 'Hạn mức AI sắp hết.' : 'Bạn đã hết hạn mức AI.'}
+            {data.plan !== 'TEAM' && ' Bạn có thể nâng gói để nhận hạn mức mới ngay.'}
+          </p>
+        )}
+        {scheduled && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-sm">
+            Chuyển sang gói {scheduled.name} ngày {renewal}.
+            <Button variant="outline" disabled={change.isPending} onClick={() => change.mutate(null)}>Hủy lịch hạ gói</Button>
+          </div>
+        )}
+        {data.downgradeBlocked && <p role="status">Đã hủy lịch hạ gói vì số Space vượt giới hạn của gói mới. Bạn vẫn đang dùng gói {data.planName}.</p>}
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="type-section-title">Chọn gói</h2>
+        <p className="text-sm text-muted-foreground">Nâng gói có hiệu lực ngay và bắt đầu chu kỳ mới. Hạ gói có hiệu lực từ kỳ sau.</p>
+        <div className="grid gap-4 lg:grid-cols-3">
+          {plans.data.map(plan => {
+            const active = plan.code === data.plan;
+            const pending = plan.code === data.scheduledPlan;
+            const upgrade = plan.tokenLimit > data.tokenLimit;
+            const recommended = plan.code === 'PRO';
+            let label = upgrade ? `Mua gói ${plan.name}` : `Chuyển sang ${plan.name}`;
+            if (active) label = 'Đang sử dụng';
+            if (pending) label = 'Đã đặt lịch';
+            return (
+              <article key={plan.code} className={`space-y-5 rounded-2xl border bg-card p-5 ${recommended ? 'border-primary' : ''}`}>
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xl font-semibold">{plan.name}</h3>
+                  {recommended && <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">Đề xuất</span>}
+                </div>
+                <div className="space-y-1 text-sm">
+                  <p><strong>{plan.tokenLimit.toLocaleString('vi-VN')}</strong> token AI mỗi tháng</p>
+                  <p>Sở hữu tối đa {plan.maxOwnedSpaces} Space</p>
+                </div>
+                <Button className="w-full" variant={upgrade ? 'default' : 'outline'}
+                  disabled={active || pending || change.isPending}
+                  onClick={() => upgrade ? change.mutate(plan.code) : setSelected(plan)}>
+                  {change.isPending && change.variables === plan.code ? 'Đang cập nhật…' : label}
+                </Button>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+      <Dialog open={!!selected} onOpenChange={open => { if (!open) setSelected(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Chuyển sang gói {selected?.name}?</DialogTitle>
+            <DialogDescription>
+              Từ ngày {renewal}, bạn có thể sở hữu tối đa {selected?.maxOwnedSpaces} Space và dùng {selected?.tokenLimit.toLocaleString('vi-VN')} token AI mỗi tháng.
+              Nếu số Space vượt giới hạn vào ngày chuyển, bạn sẽ giữ gói hiện tại.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSelected(null)}>Quay lại</Button>
+            <Button disabled={change.isPending} onClick={() => selected && change.mutate(selected.code)}>Xác nhận hạ gói</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
 }

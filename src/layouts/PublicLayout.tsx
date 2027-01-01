@@ -1,70 +1,24 @@
 import type { ReactElement } from "react";
 import { useIsDesktop } from "@/hooks/use-mobile";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 import { AppHeader } from "@/components/shared/AppHeader";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import { authPath } from "@/features/auth/utils/auth-redirect";
 import { SiteFooter } from "@/components/shared/SiteFooter";
-import { getErrorMessage } from "@/lib/api-error";
-import { Menu, ShieldCheck } from "lucide-react";
-import { toast } from "sonner";
-
-const localAdmin = import.meta.env.DEV &&
-  ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname) &&
-  import.meta.env.VITE_LOCAL_ADMIN_EMAIL &&
-  import.meta.env.VITE_LOCAL_ADMIN_PASSWORD
-  ? {
-      email: import.meta.env.VITE_LOCAL_ADMIN_EMAIL,
-      password: import.meta.env.VITE_LOCAL_ADMIN_PASSWORD,
-    }
-  : undefined;
+import { Menu } from "lucide-react";
 
 export const PublicLayout = () => {
   const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const { user, token, login, isLoggingIn } = useAuth();
+  const { user } = useAuth();
   const isDesktop = useIsDesktop();
   const isLanding = pathname === "/";
-  const loginAsLocalAdmin = async () => {
-    if (!localAdmin) return;
-    try {
-      await login(localAdmin);
-      navigate("/admin");
-    } catch (error) {
-      toast.error(getErrorMessage(error));
-    }
-  };
   const renderActions = (mobile = false) => {
     const button = (element: ReactElement<{ nativeButton?: boolean }>) =>
       mobile ? <SheetClose nativeButton={element.props.nativeButton} render={element} /> : element;
     return isLanding && !user ? (
       <>
         {button(<Button size="sm" variant="ghost" nativeButton={false} role="link" render={<Link to="/login?redirect=%2Fapp" />}>Đăng nhập</Button>)}
-        {button(localAdmin ? (
-          <Button
-            size="sm"
-            variant="outline"
-            aria-label="Đăng nhập với tư cách admin"
-            disabled={Boolean(token) || isLoggingIn}
-            onClick={() => { void loginAsLocalAdmin(); }}
-          >
-            <ShieldCheck aria-hidden="true" />
-            {isLoggingIn ? "Đang đăng nhập…" : "Admin"}
-          </Button>
-        ) : (
-          <Button
-            size="sm"
-            variant="outline"
-            nativeButton={false}
-            role="link"
-            render={<Link to={authPath("/login", "/admin")} aria-label="Đăng nhập với tư cách admin" />}
-          >
-            <ShieldCheck aria-hidden="true" />
-            Admin
-          </Button>
-        ))}
         {!mobile && <Button size="sm" nativeButton={false} role="link" render={<Link to="/register?redirect=%2Fapp" />}>Đăng ký miễn phí</Button>}
       </>
     ) : undefined;

@@ -148,6 +148,7 @@ function Meter({ title, used, total }: { title: string; used: number; total: num
 
 export function Billing() {
   const { data, isPending, refetch } = useEntitlement();
+  if (data?.unlimited) return <Panel title="Quản trị viên">Không giới hạn Space và lượt sử dụng AI.</Panel>;
   return (
     <Panel title={data?.planName ?? "Gói sử dụng"}>
       {!data ? (
@@ -164,6 +165,7 @@ export function Billing() {
             </p>
             {data.scheduledPlan && <p>Chuyển sang {data.scheduledPlan} vào chu kỳ sau.</p>}
           </div>
+          {data.downgradeBlocked && <p>Đã hủy lịch hạ gói vì số Space vượt giới hạn của gói mới.</p>}
           <Meter title="Token AI" used={data.tokensUsed} total={data.tokenLimit} />
           <Meter title="Space sở hữu" used={data.ownedSpaces} total={data.maxOwnedSpaces} />
           <Button nativeButton={false} role="link" render={<Link to="/plans" />}>Quản lý gói</Button>

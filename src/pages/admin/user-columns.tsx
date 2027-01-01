@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { AdminUserActions } from './AdminUserCard';
+import { AdminUserActions } from './AdminUserActions';
 import { DataTableColumnHeader } from "@/components/table/data-table-column-header";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { UserResponse } from "@/features/auth/types";
@@ -38,7 +38,7 @@ export const userColumns = (
     {
         accessorKey: "planTier",
         header: ({ column }) => <DataTableColumnHeader column={column} title="Gói" />,
-        cell: ({ row }) => <span className="inline-flex rounded-full border border-primary/20 bg-primary/5 px-2 py-0.5 text-xs font-semibold text-primary">{row.original.planTier ?? 'FREE'}</span>,
+        cell: ({ row }) => <span className="inline-flex rounded-full border border-primary/20 bg-primary/5 px-2 py-0.5 text-xs font-semibold text-primary">{row.original.role === 'ROLE_ADMIN' ? 'Không giới hạn' : row.original.planTier ?? 'FREE'}</span>,
     },
     {
         accessorKey: "id",

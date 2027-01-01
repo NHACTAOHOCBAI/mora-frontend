@@ -1,4 +1,7 @@
 import type { Table } from "@tanstack/react-table";
+import {
+    Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
 import { Settings2 } from "lucide-react";
 
 import {
@@ -38,28 +41,39 @@ const toReadableLabel = (value: string) =>
 
 export function CardSort<TData>({ table }: { table: Table<TData> }) {
     const sort = table.getState().sorting[0];
+    const columns = table.getAllColumns().filter(column => column.getCanSort());
+    const labels: Record<string, string> = { default: "Sắp xếp mặc định" };
+    const groups = columns.map(({ id }) => {
+        const label = columnLabelMap[id] || toReadableLabel(id);
+        labels["+" + id] = label + " · Tăng dần";
+        labels["-" + id] = label + " · Giảm dần";
+        return { id, label };
+    });
+
     return (
-        <select
-            aria-label="Sắp xếp"
-            className="h-11 w-full rounded-lg border bg-card px-3 text-base md:h-8 md:w-auto md:text-sm"
-            value={sort ? (sort.desc ? '-' : '+') + sort.id : ""}
-            onChange={event => {
-                const value = event.target.value;
-                table.setSorting(value ? [{ id: value.slice(1), desc: value.startsWith('-') }] : []);
+        <Select
+            items={labels}
+            value={sort ? (sort.desc ? "-" : "+") + sort.id : "default"}
+            onValueChange={value => {
+                if (value === null) return;
+                table.setSorting(value === "default" ? [] : [{ id: value.slice(1), desc: value.startsWith("-") }]);
                 table.setPageIndex(0);
             }}
         >
-            <option value="">Sắp xếp mặc định</option>
-            {table.getAllColumns().filter(column => column.getCanSort()).map(column => (
-                <optgroup key={column.id} label={columnLabelMap[column.id] || toReadableLabel(column.id)}>
-                    {[false, true].map(desc => (
-                        <option key={String(desc)} value={(desc ? '-' : '+') + column.id}>
-                            {columnLabelMap[column.id] || toReadableLabel(column.id)} · {desc ? 'Giảm dần' : 'Tăng dần'}
-                        </option>
-                    ))}
-                </optgroup>
-            ))}
-        </select>
+            <SelectTrigger aria-label="Sắp xếp" className="w-full md:w-64 max-md:min-h-11" size="sm">
+                <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="start" alignItemWithTrigger={false}>
+                <SelectItem value="default">{labels.default}</SelectItem>
+                {groups.map(({ id, label }) => (
+                    <SelectGroup key={id}>
+                        <SelectLabel>{label}</SelectLabel>
+                        <SelectItem value={"+" + id}>{labels["+" + id]}</SelectItem>
+                        <SelectItem value={"-" + id}>{labels["-" + id]}</SelectItem>
+                    </SelectGroup>
+                ))}
+            </SelectContent>
+        </Select>
     );
 }
 
