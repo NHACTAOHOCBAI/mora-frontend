@@ -48,6 +48,8 @@ const statusLabels = {
 export const AdminUsersPage: React.FC = () => {
   const queryClient = useQueryClient();
   const { updateUser, deleteUser } = useAdminUsers();
+  const [roleFilter, setRoleFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
 
   // Edit Dialog States
   const [userToEdit, setUserToEdit] = useState<UserResponse | null>(null);
@@ -114,7 +116,30 @@ export const AdminUsersPage: React.FC = () => {
       <CrudTable<UserResponse>
         columns={userColumns(handleEditClick, handleDeleteConfirm, handleImpersonate)}
         useQuery={useAdminUsersQuery}
-        filterPlaceholder="Lọc theo tên, email, họ tên..."
+        filterPlaceholder="Tìm theo họ tên hoặc email..."
+        showSort
+        dependencies={[roleFilter, statusFilter]}
+        extraParams={{
+          role: roleFilter === 'all' ? undefined : roleFilter,
+          active: statusFilter === 'all' ? undefined : statusFilter === 'true',
+        }}
+        filterElement={<>
+          <Select value={roleFilter} onValueChange={value => setRoleFilter(value ?? 'all')} items={{ all: 'Tất cả vai trò', ...roleLabels }}>
+            <SelectTrigger size="sm" aria-label="Lọc theo vai trò"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Tất cả vai trò</SelectItem>
+              {Object.entries(roleLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={statusFilter} onValueChange={value => setStatusFilter(value ?? 'all')} items={{ all: 'Tất cả trạng thái', true: 'Hoạt động', false: 'Bị khóa' }}>
+            <SelectTrigger size="sm" aria-label="Lọc theo trạng thái"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Tất cả trạng thái</SelectItem>
+              <SelectItem value="true">Hoạt động</SelectItem>
+              <SelectItem value="false">Bị khóa</SelectItem>
+            </SelectContent>
+          </Select>
+        </>}
       >
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           <Button variant="outline" size="sm" className="h-8 cursor-pointer" onClick={handleRefresh}>

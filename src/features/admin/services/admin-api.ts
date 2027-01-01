@@ -25,7 +25,20 @@ export interface AdminSpaceSummary { id: number; name: string; ownerName: string
 export interface AdminDocumentSummary { id: number; name: string; status: DocumentStatus; spaceId: number; spaceName: string; uploadedById?: number; uploadedByName: string; fileSize?: number; contentType?: string; createdAt: string; updatedAt?: string; failureCode?: string; failureMessage?: string; failedAt?: string; }
 export interface AdminMemberSummary { userId: number; fullName: string; email: string; avatarUrl?: string; role: string; joinedAt: string; }
 export interface AdminSpaceDetail { space: AdminSpaceSummary; description?: string; members: AdminMemberSummary[]; documents: AdminDocumentSummary[]; }
-export interface AdminUserDetail { id: number; email: string; fullName: string; avatarUrl?: string; role: Role; active: boolean; createdAt: string; updatedAt?: string; ownedSpaces: AdminSpaceSummary[]; memberSpaces: AdminSpaceSummary[]; uploadedDocuments: AdminDocumentSummary[]; }
+export interface AdminUserDetail {
+  id: number;
+  email: string;
+  fullName: string;
+  avatarUrl?: string;
+  role: Role;
+  active: boolean;
+  planTier?: PlanTier;
+  createdAt: string;
+  updatedAt?: string;
+  ownedSpaces: AdminSpaceSummary[];
+  memberSpaces: AdminSpaceSummary[];
+  uploadedDocuments: AdminDocumentSummary[];
+}
 export interface AdminAiTokenCounts {
   totalTokens: number;
   uncachedInputTokens: number;

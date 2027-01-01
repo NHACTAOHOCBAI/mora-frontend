@@ -17,6 +17,7 @@ interface CrudTableProps<T extends { id: number }> {
     renderCustomView?: (data: T[], isFetching: boolean) => React.ReactNode;
     dependencies?: unknown[];
     filterElement?: React.ReactNode;
+    showSort?: boolean;
     onSelectionChange?: (selectedRows: T[]) => void;
     extraParams?: QueryParams;
 }
@@ -29,6 +30,7 @@ export default function CrudTable<T extends { id: number }>({
     renderCustomView,
     dependencies,
     filterElement,
+    showSort = false,
     onSelectionChange,
     extraParams,
 }: CrudTableProps<T>) {
@@ -59,7 +61,7 @@ export default function CrudTable<T extends { id: number }>({
                     }}
                 />
                 {filterElement}
-                {renderCustomView && <CardSort table={table} />}
+                {(showSort || renderCustomView) && <CardSort table={table} />}
                 <div className="ml-auto flex max-w-full flex-wrap items-center gap-2">
                     {!renderCustomView && <DataTableViewOptions table={table} />}
                     {children}

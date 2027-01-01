@@ -3,6 +3,8 @@ import type React from 'react';
 import { ArrowLeft, CalendarDays, FileText, FolderOpen, HardDrive, History, UserRound, Users } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import type { AdminSpaceSummary } from '@/features/admin/services/admin-api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -75,13 +77,102 @@ export function AdminDocumentDetailPage() {
   </div>;
 }
 
+function MemberSpaces({ title, spaces }: { title: string; spaces: AdminSpaceSummary[] }) {
+  if (!spaces.length) return null;
+  return <section className="space-y-3">
+    <h2 className="text-base font-semibold">{title} ({spaces.length})</h2>
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {spaces.map(space => (
+        <Link key={space.id} to={`/admin/spaces/${space.id}`} className="min-w-0 rounded-xl border bg-card p-4 transition-colors hover:bg-muted/60">
+          <div className="flex items-center gap-2">
+            <FolderOpen className="size-5 shrink-0 text-muted-foreground" />
+            <span className="truncate font-medium" title={space.name}>{space.name}</span>
+          </div>
+          <p className="mt-4 text-sm">{space.memberCount} thành viên · {space.documentCount} tài liệu</p>
+          <p className="mt-1 type-meta text-muted-foreground">Hoạt động gần nhất · {dateTime(space.lastActivityAt)}</p>
+        </Link>
+      ))}
+    </div>
+  </section>;
+}
+
 export function AdminUserDetailPage() {
-  const id = Number(useParams().id); const query = useAdminUser(id);
-  if (query.isLoading) return <Loading />;
+  const query = useAdminUser(Number(useParams().id));
   const user = query.data;
-  if (!user) return <p>Không tìm thấy thành viên.</p>;
-  const spaces = [...user.ownedSpaces, ...user.memberSpaces];
-  return <div className="space-y-5"><Back to="/admin/users" label="Thành viên" /><header><h1 className="type-page-title">{user.fullName}</h1><p className="mt-1 text-sm text-muted-foreground">{user.email}</p></header><section className="grid gap-4 xl:grid-cols-2"><Card><CardHeader><CardTitle>Space</CardTitle></CardHeader><CardContent className="space-y-2">{spaces.length ? spaces.map(space => <Link key={space.id} to={`/admin/spaces/${space.id}`} className="block rounded-lg border p-3 hover:bg-muted/60"><span className="text-sm font-medium">{space.name}</span><span className="mt-1 block type-meta text-muted-foreground">{space.documentCount} tài liệu · {space.memberCount} thành viên</span></Link>) : <p className="text-sm text-muted-foreground">Chưa có Space.</p>}</CardContent></Card><Card><CardHeader><CardTitle>Tài liệu đã tải</CardTitle></CardHeader><CardContent className="space-y-2">{user.uploadedDocuments.length ? user.uploadedDocuments.map(doc => <Link key={doc.id} to={`/admin/documents/${doc.id}`} className="flex items-center justify-between rounded-lg border p-3 hover:bg-muted/60"><span className="text-sm font-medium">{doc.name}</span><StatusBadge status={doc.status} /></Link>) : <p className="text-sm text-muted-foreground">Chưa tải tài liệu.</p>}</CardContent></Card></section></div>;
+  const back = <Back to="/admin/users" label="Quay lại danh sách thành viên" />;
+  const layout = "mx-auto w-full max-w-6xl space-y-6";
+  if (query.isLoading) return <div className={layout} aria-busy="true">
+    {back}
+    <Skeleton className="h-52 rounded-2xl" />
+    <Skeleton className="h-9 w-64" />
+    <Skeleton className="h-36 rounded-xl" />
+  </div>;
+  if (query.isError) return <div className={layout}>{back}<DetailLoadError retry={() => void query.refetch()} /></div>;
+  if (!user) return <div className={layout}>{back}<p>Không tìm thấy thành viên.</p></div>;
+
+  const name = user.fullName?.trim() || user.email;
+  const admin = user.role === 'ROLE_ADMIN';
+  const totalSpaces = user.ownedSpaces.length + user.memberSpaces.length;
+  const documents = [...user.uploadedDocuments].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+
+  return <div className={layout}>
+    {back}
+    <header className="rounded-2xl border bg-card p-5 sm:p-7">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <Avatar className="size-16">
+            <AvatarImage src={user.avatarUrl} alt={name} />
+            <AvatarFallback className="text-lg">{initials(name)}</AvatarFallback>
+          </Avatar>
+          <div className="min-w-0 [overflow-wrap:anywhere]">
+            <h1 className="type-page-title">{name}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">{user.email}</p>
+          </div>
+        </div>
+        <Badge variant="outline" className={user.active
+          ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+          : 'border-destructive/20 bg-destructive/10 text-destructive'}>
+          <span className="size-1.5 rounded-full bg-current" />{user.active ? 'Hoạt động' : 'Bị khóa'}
+        </Badge>
+      </div>
+      <div className="mt-6 grid grid-cols-2 gap-5 border-t pt-5 md:grid-cols-4">
+        <Meta label="ID" value={`#${user.id}`} />
+        <Meta label="Vai trò" value={admin ? 'Quản trị viên' : 'Thành viên'} />
+        <Meta label="Gói sử dụng" value={admin ? 'Không giới hạn' : user.planTier ?? '—'} />
+        <Meta label="Ngày tham gia" value={new Date(user.createdAt).toLocaleDateString('vi-VN')} />
+      </div>
+    </header>
+    <Tabs defaultValue="spaces">
+      <TabsList variant="line" className="w-full justify-start gap-2 overflow-x-auto px-0 pb-1">
+        <TabsTrigger value="spaces" className="flex-none"><FolderOpen />Không gian ({totalSpaces})</TabsTrigger>
+        <TabsTrigger value="documents" className="flex-none"><FileText />Tài liệu ({documents.length})</TabsTrigger>
+      </TabsList>
+      <TabsContent value="spaces" className="space-y-6 pt-5">
+        <MemberSpaces title="Không gian sở hữu" spaces={user.ownedSpaces} />
+        <MemberSpaces title="Không gian tham gia" spaces={user.memberSpaces} />
+        {!totalSpaces && <EmptyPanel icon={FolderOpen} title="Chưa có không gian" description="Thành viên chưa tạo hoặc tham gia không gian học tập nào." />}
+      </TabsContent>
+      <TabsContent value="documents" className="pt-5">
+        {documents.length ? <div className="divide-y overflow-hidden rounded-xl border bg-card">
+          {documents.map(doc => (
+            <Link key={doc.id} to={`/admin/documents/${doc.id}`} className="flex items-center gap-3 p-4 hover:bg-muted/60">
+              <span className="flex size-11 shrink-0 flex-col items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                <FileText className="size-5" />
+                <span className="max-w-full truncate text-[10px] uppercase">{doc.name.split('.').pop() || 'file'}</span>
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="w-full min-w-0">
+                  <p className="truncate text-sm font-medium" title={doc.name}>{doc.name}</p>
+                  <p className="mt-1 type-meta text-muted-foreground [overflow-wrap:anywhere]">{doc.spaceName} · {bytes(doc.fileSize)} · {dateTime(doc.createdAt)}</p>
+                </div>
+                <StatusBadge status={doc.status} />
+              </div>
+            </Link>
+          ))}
+        </div> : <EmptyPanel icon={FileText} title="Chưa có tài liệu" description="Thành viên chưa tải lên tài liệu nào." />}
+      </TabsContent>
+    </Tabs>
+  </div>;
 }
 
 function Info({ label, children }: { label: string; children: React.ReactNode }) { return <div><p className="type-meta text-muted-foreground">{label}</p><div className="mt-1 text-sm">{children}</div></div>; }
