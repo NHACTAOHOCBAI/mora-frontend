@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, BookOpen, MessageSquare, NotebookPen, Plus, Search, Settings, Share2, Trash2 } from "lucide-react";
+import { ArrowLeft, NotebookPen, Plus, Search, Share2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +9,9 @@ import { Popconfirm } from "@/components/ui/popconfirm";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useSpaceSocket } from "@/features/chat/hooks/useSpaceSocket";
 import { getErrorMessage } from "@/lib/api-error";
-import { cn } from "@/lib/utils";
+import { useSpaceDetail } from "@/features/chat/hooks/useSpace";
+import { SpaceWorkspace } from "@/pages/user/space-detail/SpaceWorkspace";
+import { useSpacePanels } from "@/pages/user/space-detail/useSpacePanels";
 import { notesApi } from "./notes-api";
 import { NoteSession } from "./note-session";
 
@@ -17,7 +19,6 @@ const NoteEditor = lazy(() => import("./NoteEditor").then((module) => ({ default
 
 const queryKey = (spaceId: number) => ["space-notes", spaceId];
 const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" });
-const navStyle = "relative inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-3 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 lg:px-4";
 const phases = {
   loading: "Đang tải ghi chú…",
   saving: null,
@@ -97,10 +98,10 @@ function OpenNote({ session, spaceId, noteId, base }: {
   useEffect(() => session.start(), [session]);
 
   return (
-    <section className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-muted/20 px-3 py-4 sm:px-6 lg:px-10" aria-label="Nội dung ghi chú">
-      <div className="mx-auto flex h-full max-w-4xl flex-col gap-3">
-        <Link to={base} className="inline-flex shrink-0 self-start items-center gap-2 rounded-sm px-1 py-2 text-sm text-muted-foreground hover:text-foreground md:hidden">
-          <ArrowLeft className="size-4" aria-hidden="true" /> Về danh sách
+    <section className="min-h-0 min-w-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6" aria-label="Nội dung ghi chú">
+      <div className="flex h-full w-full flex-col gap-3">
+        <Link to={base} className="inline-flex shrink-0 self-start items-center gap-2 rounded-sm px-1 py-2 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="size-4" aria-hidden="true" /> Danh sách ghi chú
         </Link>
         {note && (
           <header className="flex shrink-0 flex-wrap items-start justify-between gap-2">
@@ -155,6 +156,8 @@ function OpenNote({ session, spaceId, noteId, base }: {
 }
 
 function NotesWorkspace({ spaceId, noteId, userId }: { spaceId: number; noteId?: number; userId: number }) {
+  const panels = useSpacePanels();
+  const space = useSpaceDetail(spaceId, { enabled: true, retry: false });
   const base = `/space/${spaceId}/notes`;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -185,75 +188,61 @@ function NotesWorkspace({ spaceId, noteId, userId }: { spaceId: number; noteId?:
     },
     onError: (cause) => toast.error(getErrorMessage(cause)),
   });
-  const items = workspace.data?.notes.filter((note) => note.title.toLocaleLowerCase("vi").includes(search.trim().toLocaleLowerCase("vi"))) ?? [];
+  const query = search.trim().toLocaleLowerCase("vi");
+  const items = (workspace.data?.notes ?? [])
+    .filter(note => note.title.toLocaleLowerCase("vi").includes(query))
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
-      <header className="flex shrink-0 flex-wrap items-center gap-x-3 border-b bg-card px-3 md:flex-nowrap md:px-6">
-        <div className="flex h-14 min-w-0 flex-1 items-center gap-2 text-sm">
-          <Link to="/app" className="shrink-0 text-muted-foreground hover:text-foreground">Không gian học tập</Link>
-          <span aria-hidden="true">/</span>
-          <h1 className="truncate font-semibold">{workspace.data?.spaceName ?? "Ghi chú"}</h1>
-        </div>
-        <nav aria-label="Không gian học" className="flex h-11 w-full gap-1 overflow-x-auto md:w-auto">
-          <Link className={navStyle} to={`/space/${spaceId}`}><MessageSquare className="size-4" aria-hidden="true" />Hỏi đáp</Link>
-          <Link className={navStyle} to={`/space/${spaceId}?view=study`}><BookOpen className="size-4" aria-hidden="true" />Ôn tập</Link>
-          <Link className={cn(navStyle, "text-primary hover:text-primary")} to={base} aria-current="page">
-            <NotebookPen className="size-4" aria-hidden="true" />
-            Ghi chú
-            <span aria-hidden="true" className="absolute bottom-0 inset-x-3 h-0.5 rounded-full bg-primary motion-safe:transition-transform motion-safe:duration-200 motion-safe:starting:scale-x-0" />
-          </Link>
-          <Link className={navStyle} to={`/space/${spaceId}/settings`}><Settings className="size-4" aria-hidden="true" />Cài đặt</Link>
-        </nav>
-      </header>
-
-      <div className="flex min-h-0 flex-1">
-        <aside aria-label="Danh sách ghi chú" className={cn("flex min-h-0 w-full shrink-0 flex-col border-r bg-card md:w-72", noteId && "hidden md:flex")}>
-          <div className="space-y-3 border-b p-3">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-semibold">Ghi chú</h2>
-              {workspace.data?.canWrite && !workspace.isError && (
-                <Button type="button" size="sm" disabled={create.isPending} onClick={() => create.mutate()}>
-                  <Plus aria-hidden="true" />{create.isPending ? "Đang tạo…" : "Tạo ghi chú"}
-                </Button>
-              )}
-            </div>
-            {!!workspace.data?.notes.length && (
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-2 size-4 text-muted-foreground" aria-hidden="true" />
-                <Input type="search" aria-label="Tìm ghi chú theo tiêu đề" placeholder="Tìm ghi chú" className="pl-8"
-                  value={search} onChange={(event) => setSearch(event.target.value)} />
-              </div>
+    <SpaceWorkspace spaceId={spaceId} space={space.data} isSpaceLoading={space.isLoading} active="notes" panels={panels}>
+      {session && noteId ? (
+        <OpenNote key={noteId} session={session} spaceId={spaceId} noteId={noteId} base={base} />
+      ) : (
+        <section aria-label="Danh sách ghi chú" className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4 @xl:p-6">
+          <header className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-lg font-semibold">
+              <NotebookPen className="size-5" aria-hidden="true" />Ghi chú
+            </h2>
+            {workspace.data?.canWrite && !workspace.isError && (
+              <Button type="button" size="sm" disabled={create.isPending} onClick={() => create.mutate()}>
+                <Plus aria-hidden="true" />{create.isPending ? "Đang tạo…" : "Tạo ghi chú"}
+              </Button>
             )}
-          </div>
-          <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2">
-            {workspace.isPending && <p role="status" className="px-2 py-3 text-sm text-muted-foreground">Đang tải danh sách…</p>}
-            {workspace.isError ? (
-              <div className="space-y-2 p-2 text-sm">
+          </header>
+          {!!workspace.data?.notes.length && (
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Input type="search" aria-label="Tìm ghi chú theo tiêu đề" placeholder="Tìm ghi chú..." className="pl-9"
+                value={search} onChange={event => setSearch(event.target.value)} />
+            </div>
+          )}
+          {workspace.isPending ? <p role="status" className="text-sm text-muted-foreground">Đang tải danh sách…</p>
+            : workspace.isError ? (
+              <div className="space-y-2 text-sm">
                 <p role="alert">{getErrorMessage(workspace.error)}</p>
-                <Button type="button" variant="outline" size="sm" onClick={() => void workspace.refetch()}>Thử lại</Button>
+                <Button variant="outline" size="sm" onClick={() => void workspace.refetch()}>Thử lại</Button>
               </div>
-            ) : (
-              <>
-                {workspace.data && !items.length && (
-                  <p className="px-2 py-3 text-sm text-muted-foreground">{search.trim() ? "Không tìm thấy ghi chú." : "Space chưa có ghi chú nào."}</p>
-                )}
-                {items.map((note) => (
-                  <Link key={note.id} to={`${base}/${note.id}`} aria-current={noteId === note.id ? "page" : undefined}
-                    className={cn("block rounded-lg px-2.5 py-2 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring", noteId === note.id && "bg-primary/10")}>
-                    <span className="block truncate text-sm font-medium">{note.title}</span>
-                    <time className="text-xs text-muted-foreground" dateTime={note.updatedAt}>{dateFormat.format(new Date(note.updatedAt))}</time>
+            ) : items.length ? (
+              <div className="grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
+                {items.map(note => (
+                  <Link key={note.id} to={`${base}/${note.id}`}
+                    className="min-w-0 rounded-xl border p-4 transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring">
+                    <span className="block truncate font-medium" title={note.title}>{note.title}</span>
+                    <time className="mt-3 block text-xs text-muted-foreground" dateTime={note.updatedAt}>
+                      Cập nhật {dateFormat.format(new Date(note.updatedAt))}
+                    </time>
                   </Link>
                 ))}
-              </>
+              </div>
+            ) : (
+              <p className="rounded-2xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
+                {workspace.data.notes.length ? "Không tìm thấy ghi chú." : workspace.data.canWrite
+                  ? "Chưa có ghi chú nào. Tạo ghi chú đầu tiên để bắt đầu." : "Chưa có ghi chú nào."}
+              </p>
             )}
-          </div>
-        </aside>
-        {session && noteId
-          ? <OpenNote key={noteId} session={session} spaceId={spaceId} noteId={noteId} base={base} />
-          : <div className="hidden flex-1 place-items-center text-sm text-muted-foreground md:grid">Chọn một ghi chú để mở.</div>}
-      </div>
-    </div>
+        </section>
+      )}
+    </SpaceWorkspace>
   );
 }
 

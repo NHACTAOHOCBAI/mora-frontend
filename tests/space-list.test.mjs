@@ -30,6 +30,8 @@ test("defaults to newest and can sort alphabetically without mutating the source
     [2, 3, 1],
   );
   assert.equal(spaces[0].id, 1);
+  assert.deepEqual(filterAndSortSpaces(spaces, "", "oldest").map(s => s.id), [1, 2, 3]);
+  assert.deepEqual(filterAndSortSpaces(spaces, "", "nameDesc").map(s => s.id), [1, 3, 2]);
 });
 test("filters names case-insensitively with trimmed search", () => {
   assert.deepEqual(

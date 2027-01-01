@@ -1,4 +1,5 @@
-import { useResponsiveSidebar } from "@/hooks/use-mobile";
+import { SpaceWorkspace } from "./SpaceWorkspace";
+import { useSpacePanels } from "./useSpacePanels";
 import { ErrorView } from "@/components/shared/ErrorView";
 import { workspaceError } from "./workspace-error";
 import { LockKeyhole, FileQuestion, WifiOff } from "lucide-react";
@@ -7,12 +8,6 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, Link, useSearchParams } from "react-router-dom";
 import {
   Trash2,
-  PanelLeft,
-  MessageSquare,
-  BookOpen,
-  NotebookPen,
-  X,
-  Settings,
   Pin,
 } from "lucide-react";
 import { useSpaceDetail } from "@/features/chat/hooks/useSpace";
@@ -29,7 +24,6 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useMessagePins } from "@/features/chat/hooks/useMessagePins";
 import { PinnedMessagesPanel } from "@/features/chat/components/PinnedMessagesPanel";
 import { ChatContainer } from "@/features/chat/components/ChatContainer";
-import { PdfViewer } from "@/features/chat/components/PdfViewer";
 import { StudySetPanel } from "@/features/study/components/StudySetPanel";
 import type {
   Message,
@@ -43,8 +37,6 @@ import { Popconfirm } from "@/components/ui/popconfirm";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/api-error";
 
-// Import subcomponents
-import { SpaceSidebar } from "./components/SpaceSidebar";
 
 function mergeMessages(previous: Message[], incoming: Message[]) {
   const byId = new Map(previous.map((message) => [message.id, message]));
@@ -69,7 +61,8 @@ export const SpaceDetailPage: React.FC = () => {
   const [aiProgress, setAiProgress] = useState<Record<string, PendingAiChat>>({});
   const pendingAiRequest = useRef<string | null>(null);
   const [liveMessages, setLiveMessages] = useState<Message[]>([]);
-  const { isSidebarCollapsed, setIsSidebarCollapsed } = useResponsiveSidebar();
+  const panels = useSpacePanels();
+  const { setIsSidebarCollapsed, setSelectedDocument, setCitationPage, setShowBookmarks } = panels;
   const [searchParams, setSearchParams] = useSearchParams();
   const isStudyOpen = searchParams.get("view") === "study";
   const setIsStudyOpen = (open: boolean) => setSearchParams(open ? { view: "study" } : {});
@@ -77,12 +70,7 @@ export const SpaceDetailPage: React.FC = () => {
   // Selective RAG Document Scope state
   const [selectedDocIdsForAi, setSelectedDocIdsForAi] = useState<number[]>([]);
 
-  // PDF Viewer states
-  const [selectedDocument, setSelectedDocument] =
-    useState<DocumentResponse | null>(null);
   const [retryError, setRetryError] = useState<unknown>(null);
-  const [citationPage, setCitationPage] = useState(0);
-  const [showBookmarks, setShowBookmarks] = useState(false);
   // Queries & Mutations
   const {
     data: space,
@@ -122,7 +110,8 @@ export const SpaceDetailPage: React.FC = () => {
       setSearchParams({}, { replace: true });
     });
     return () => { cancelled = true; };
-  }, [queryClient, validSpaceId, spaceId, retrySpace, searchParams, setSearchParams, setIsSidebarCollapsed]);
+  }, [queryClient, validSpaceId, spaceId, retrySpace, searchParams, setSearchParams,
+    setIsSidebarCollapsed, setCitationPage, setSelectedDocument, setShowBookmarks]);
 
   const pinsQuery = useMessagePins(spaceId, !!space);
   const pins = pinsQuery.data ?? [];
@@ -210,6 +199,9 @@ export const SpaceDetailPage: React.FC = () => {
   );
 
   const { sendTyping, isConnected } = useSpaceSocket({
+    onNotesChanged: event => {
+      if (event?.kind !== "content") void queryClient.invalidateQueries({ queryKey: ["space-notes", spaceId] });
+    },
     spaceId: validSpaceId ? spaceId : undefined,
     onMessageReceived: handleSocketMessageReceived,
     onAiProgress: handleAiProgress,
@@ -381,178 +373,69 @@ export const SpaceDetailPage: React.FC = () => {
   const isOwner = space?.currentUserRole === "OWNER";
 
   return (
-    <div className="flex flex-1 min-h-0 flex-col overflow-hidden bg-background text-foreground transition-colors duration-200">
-      <div className="flex shrink-0 flex-wrap items-center gap-x-3 border-b border-border bg-card px-3 md:flex-nowrap md:px-6">
-        <div className="flex h-14 min-w-0 flex-1 items-center gap-2 [@media(max-height:400px)]:h-10">
-            <Button
-              variant="ghost"
-              size="icon"
-              id="space-documents-toggle"
-              aria-label="Đóng/mở tài liệu"
-              aria-expanded={!isSidebarCollapsed}
-              aria-controls="space-documents-sidebar"
-              onClick={() => setIsSidebarCollapsed((v) => !v)}
-            >
-              <PanelLeft className="size-4" />
-            </Button>
-            <div className="min-w-0 truncate text-sm">
-              <Link to="/app" className="text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">Không gian học tập</Link>
-              <span className="mx-2 text-muted-foreground" aria-hidden="true">/</span>
-              <h1 className="inline font-semibold" title={space?.name || "Đang tải..."}>{space?.name || "Đang tải..."}</h1>
-            </div>
-        </div>
-        <nav aria-label="Không gian học" className="order-3 flex h-11 w-full gap-1 overflow-x-auto md:order-none md:w-auto">
-            <button
-              type="button"
-              onClick={() => setIsStudyOpen(false)}
-              aria-pressed={!isStudyOpen}
-              className="relative inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap px-3 text-sm lg:px-4 font-semibold text-muted-foreground transition-colors hover:text-foreground aria-pressed:text-primary focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 rounded-sm"
-            >
-              <MessageSquare className="size-4" aria-hidden="true" />
-              Hỏi đáp
-              <span
-                aria-hidden="true"
-                className={`absolute bottom-0 inset-x-3 h-0.5 rounded-full bg-primary transition-transform duration-200 motion-reduce:transition-none ${isStudyOpen ? "scale-x-0" : "scale-x-100"}`}
-              />
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsStudyOpen(true)}
-              aria-pressed={isStudyOpen}
-              className="relative inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap px-3 text-sm lg:px-4 font-semibold text-muted-foreground transition-colors hover:text-foreground aria-pressed:text-primary focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 rounded-sm"
-            >
-              <BookOpen className="size-4" aria-hidden="true" />
-              Ôn tập
-              <span
-                aria-hidden="true"
-                className={`absolute bottom-0 inset-x-3 h-0.5 rounded-full bg-primary transition-transform duration-200 motion-reduce:transition-none ${isStudyOpen ? "scale-x-100" : "scale-x-0"}`}
-              />
-            </button>
-            <Link
-              to={`/space/${spaceId}/notes`}
-              className="relative inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-sm px-3 text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring lg:px-4"
-            >
-              <NotebookPen className="size-4" aria-hidden="true" />
-              Ghi chú
-            </Link>
-            <Link
-              to={`/space/${spaceId}/settings`}
-              className="relative inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-3 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 lg:px-4"
-            >
-              <Settings className="size-4" aria-hidden="true" />
-              Cài đặt
-            </Link>
-        </nav>
-      </div>
-      <div className="flex flex-1 min-h-0 relative">
-        {/* 1. Left Sidebar */}
-        <SpaceSidebar
-          key={spaceId}
-          isAdmin={currentUser?.role === "ROLE_ADMIN"}
-          space={space}
-          isSpaceLoading={isSpaceLoading}
-          isSidebarCollapsed={isSidebarCollapsed}
-          setIsSidebarCollapsed={setIsSidebarCollapsed}
-          selectedDocumentId={selectedDocument?.id || null}
-          onSelectDocument={doc => { setShowBookmarks(false); setCitationPage(0); setSelectedDocument(doc); }}
-          currentUserId={currentUser?.id}
-        />
-
-        <div className="flex-1 flex min-w-0 min-h-0 overflow-hidden bg-muted/50 p-2 sm:p-3 lg:p-5 gap-3 xl:gap-5">
-          <section
-            className={`flex-1 min-w-0 min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card max-w-[1200px] mx-auto @container ${selectedDocument ? "hidden lg:flex" : "flex"}`}
-          >
-            {isStudyOpen && space && (
-              <StudySetPanel
-                spaceId={spaceId}
-                documents={space.documents || []}
-                onCitation={(page, documentId) =>
-                  handleCitationClick(page, documentId)
-                }
-              />
-            )}
-            <div className={isStudyOpen ? "hidden" : "flex min-h-0 flex-1 flex-col"}>
-              <div role="toolbar" aria-label="Công cụ hội thoại" className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-2 @xl:px-5 [@media(max-height:400px)]:h-9">
-                <div className="flex items-center gap-1">
-                  <Button ref={pinButtonRef} variant="ghost" size="sm" aria-label="Tin đã ghim" onClick={() => setPinsOpen(true)}>
-                    <Pin className="size-3.5" />
-                    Đã ghim
-                    {pinsQuery.isSuccess && <span className="text-xs text-muted-foreground">{pins.length}</span>}
-                  </Button>
-                  <Popconfirm
-                    title="Xóa lịch sử hội thoại?"
-                    description="Toàn bộ tin nhắn, câu hỏi đáp và tin đã ghim trong Space này sẽ bị xóa vĩnh viễn."
-                    confirmLabel="Xóa lịch sử"
-                    pending={clearSpaceHistoryMutation.isPending}
-                    onConfirm={handleClearHistoryConfirm}
-                    trigger={<Button variant="ghost" size="icon" aria-label="Xóa lịch sử hội thoại" disabled={(!isOwner && currentUser?.role !== "ROLE_ADMIN") || spaceMessages.length === 0}><Trash2 className="size-4" /></Button>}
-                  />
-                </div>
-              </div>
-              <ChatContainer
-                messages={spaceMessages}
-                isHistoryLoading={historyQuery.isPending}
-                hasHistoryError={historyQuery.isError}
-                onRetryHistory={() => { void historyQuery.refetch(); }}
-                pendingAiChats={Object.values(aiProgress).filter(({ stage }) => stage !== "completed" && stage !== "failed")}
-                aiProgressAvailable={isConnected}
-                pinnedIds={pinnedIds}
-                pendingPinIds={pinsQuery.pendingIds}
-                onPin={handlePin}
-                pinsAvailable={pinsQuery.isSuccess}
-                jumpToMessage={jumpToMessage}
-                onSendMessage={handleSendMessageToAi}
-                onSendGroupMessage={handleSendGroupMessage}
-                isLoading={sendAiMessage.isPending}
-                onCitationClick={handleCitationClick}
-                selectedDocCount={selectedDocIdsForAi.length}
-                totalDocCount={
-                  space?.documents?.filter(
-                    (d: DocumentResponse) => d.status === "READY",
-                  ).length || 0
-                }
-                currentUserId={currentUser?.id}
-                typingUsers={typingUserNames}
-                onTyping={sendTyping}
-                documents={space?.documents || []}
-                selectedDocumentIds={selectedDocIdsForAi}
-                onToggleDocument={handleToggleDocForAi}
-                onToggleAllDocuments={handleToggleAllDocsForAi}
-                membersCount={space?.memberCount || 1}
+    <>
+      <SpaceWorkspace spaceId={spaceId} space={space} isSpaceLoading={isSpaceLoading}
+        active={isStudyOpen ? "study" : "chat"} panels={panels}>
+        {isStudyOpen && space && (
+          <StudySetPanel
+            spaceId={spaceId}
+            documents={space.documents || []}
+            onCitation={(page, documentId) =>
+              handleCitationClick(page, documentId)
+            }
+          />
+        )}
+        <div className={isStudyOpen ? "hidden" : "flex min-h-0 flex-1 flex-col"}>
+          <div role="toolbar" aria-label="Công cụ hội thoại" className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-2 @xl:px-5 [@media(max-height:400px)]:h-9">
+            <div className="flex items-center gap-1">
+              <Button ref={pinButtonRef} variant="ghost" size="sm" aria-label="Tin đã ghim" onClick={() => setPinsOpen(true)}>
+                <Pin className="size-3.5" />
+                Đã ghim
+                {pinsQuery.isSuccess && <span className="text-xs text-muted-foreground">{pins.length}</span>}
+              </Button>
+              <Popconfirm
+                title="Xóa lịch sử hội thoại?"
+                description="Toàn bộ tin nhắn, câu hỏi đáp và tin đã ghim trong Space này sẽ bị xóa vĩnh viễn."
+                confirmLabel="Xóa lịch sử"
+                pending={clearSpaceHistoryMutation.isPending}
+                onConfirm={handleClearHistoryConfirm}
+                trigger={<Button variant="ghost" size="icon" aria-label="Xóa lịch sử hội thoại" disabled={(!isOwner && currentUser?.role !== "ROLE_ADMIN") || spaceMessages.length === 0}><Trash2 className="size-4" /></Button>}
               />
             </div>
-          </section>
-
-          {selectedDocument && (
-            <section className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden rounded-2xl border border-border bg-card">
-              <div className="flex items-center justify-between gap-3 p-3 border-b border-border">
-                <span className="min-w-0 truncate text-sm">
-                  {selectedDocument.name}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Đóng PDF và quay lại"
-                  onClick={() => setSelectedDocument(null)}
-                >
-                  <X className="size-4" />
-                </Button>
-              </div>
-              <div className="flex-1 min-h-0">
-                <PdfViewer
-                  key={selectedDocument.id}
-                  documentId={selectedDocument.id}
-                  url={selectedDocument.storageUrl}
-                  showBookmarks={showBookmarks}
-                  currentPage={citationPage}
-                  onPageChange={setCitationPage}
-                />
-              </div>
-            </section>
-          )}
+          </div>
+          <ChatContainer
+            messages={spaceMessages}
+            isHistoryLoading={historyQuery.isPending}
+            hasHistoryError={historyQuery.isError}
+            onRetryHistory={() => { void historyQuery.refetch(); }}
+            pendingAiChats={Object.values(aiProgress).filter(({ stage }) => stage !== "completed" && stage !== "failed")}
+            aiProgressAvailable={isConnected}
+            pinnedIds={pinnedIds}
+            pendingPinIds={pinsQuery.pendingIds}
+            onPin={handlePin}
+            pinsAvailable={pinsQuery.isSuccess}
+            jumpToMessage={jumpToMessage}
+            onSendMessage={handleSendMessageToAi}
+            onSendGroupMessage={handleSendGroupMessage}
+            isLoading={sendAiMessage.isPending}
+            onCitationClick={handleCitationClick}
+            selectedDocCount={selectedDocIdsForAi.length}
+            totalDocCount={
+              space?.documents?.filter(
+                (d: DocumentResponse) => d.status === "READY",
+              ).length || 0
+            }
+            currentUserId={currentUser?.id}
+            typingUsers={typingUserNames}
+            onTyping={sendTyping}
+            documents={space?.documents || []}
+            selectedDocumentIds={selectedDocIdsForAi}
+            onToggleDocument={handleToggleDocForAi}
+            onToggleAllDocuments={handleToggleAllDocsForAi}
+            membersCount={space?.memberCount || 1}
+          />
         </div>
-      </div>
-
+      </SpaceWorkspace>
       <PinnedMessagesPanel
         open={pinsOpen}
         onOpenChange={setPinsOpen}
@@ -566,6 +449,6 @@ export const SpaceDetailPage: React.FC = () => {
         returnFocus={pinButtonRef}
       />
 
-    </div>
+    </>
   );
 };

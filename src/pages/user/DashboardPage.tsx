@@ -1,5 +1,5 @@
 import { ErrorView } from "@/components/shared/ErrorView";
-import { LibraryBig, WifiOff, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { ArrowUpDown, LibraryBig, WifiOff, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -212,9 +212,10 @@ export function DashboardPage() {
             />
           </div>
           <Select
+            items={{ newest: "Mới nhất", oldest: "Cũ nhất", name: "Tên từ A đến Z", nameDesc: "Tên từ Z đến A" }}
             value={sort}
             onValueChange={(value) => {
-              if (value === "newest" || value === "name") {
+              if (value === "newest" || value === "oldest" || value === "name" || value === "nameDesc") {
                 setSort(value);
                 setPage(1);
               }
@@ -222,16 +223,16 @@ export function DashboardPage() {
           >
             <SelectTrigger
               aria-label="Sắp xếp không gian"
-              size="sm"
-              className="w-full sm:w-44"
+              className="w-full data-[size=default]:h-10 sm:w-52"
             >
-              <SelectValue>
-                {sort === "newest" ? "Mới tạo" : "Tên A–Z"}
-              </SelectValue>
+              <ArrowUpDown className="text-muted-foreground" />
+              <SelectValue className="flex-1 text-left" />
             </SelectTrigger>
             <SelectContent align="end">
-              <SelectItem value="newest">Mới tạo</SelectItem>
-              <SelectItem value="name">Tên A–Z</SelectItem>
+              <SelectItem value="newest">Mới nhất</SelectItem>
+              <SelectItem value="oldest">Cũ nhất</SelectItem>
+              <SelectItem value="name">Tên từ A đến Z</SelectItem>
+              <SelectItem value="nameDesc">Tên từ Z đến A</SelectItem>
             </SelectContent>
           </Select>
         </div>

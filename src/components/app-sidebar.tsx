@@ -36,7 +36,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             <SidebarMenuButton
               size="lg"
               className="data-[slot=sidebar-menu-button]:p-1.5!"
-              render={<Link to="/admin" onClick={() => setOpenMobile(false)} />}
+              render={<Link to="/app" onClick={() => setOpenMobile(false)} />}
             >
               <div className="size-9 shrink-0 bg-muted rounded-lg border border-border flex items-center justify-center overflow-hidden">
                 <img src="/frog-logo.png" alt="Mora Logo" className="size-7 object-contain dark:invert" />
