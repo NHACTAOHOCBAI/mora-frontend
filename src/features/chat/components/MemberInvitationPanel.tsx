@@ -153,7 +153,7 @@ export function MemberInvitationPanel({
                   ref={field.ref}
                   id="invite-duration"
                   onBlur={field.onBlur}
-                  className="h-9 w-40 bg-card"
+                  className="w-40"
                 >
                   <SelectValue>
                     {field.value === "0"
@@ -161,7 +161,7 @@ export function MemberInvitationPanel({
                       : `${field.value} ngày`}
                   </SelectValue>
                 </SelectTrigger>
-                <SelectContent alignItemWithTrigger={false} align="end">
+                <SelectContent align="end">
                   <SelectItem value="7">7 ngày</SelectItem>
                   <SelectItem value="30">30 ngày</SelectItem>
                   <SelectItem value="0">Không hết hạn</SelectItem>

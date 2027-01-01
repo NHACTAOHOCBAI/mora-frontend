@@ -6,7 +6,7 @@ export type AdminView = 'table' | 'grid';
 export function useAdminView() {
   const mobile = useIsMobile();
   const [mobileView, setMobileView] = useState<AdminView>('grid');
-  const [desktopView, setDesktopView] = useState<AdminView>('table');
+  const [desktopView, setDesktopView] = useState<AdminView>('grid');
   return mobile
     ? { view: mobileView, setView: setMobileView }
     : { view: desktopView, setView: setDesktopView };

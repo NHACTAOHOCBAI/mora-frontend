@@ -11,7 +11,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { UserResponse } from "@/features/auth/types";
 import { Popconfirm } from "@/components/ui/popconfirm";
-import { Button } from "@/components/ui/button";
 
 type UserActions = {
     user: UserResponse;
@@ -52,15 +51,25 @@ export function AdminUserActions({ user, onEdit, onDelete, onImpersonate }: User
                         <span>Đăng nhập dưới tư cách người này</span>
                     </DropdownMenuItem>
 
+                    <DropdownMenuSeparator className="bg-border" />
+                    <Popconfirm
+                        title="Xóa thành viên?"
+                        description="Tài khoản cùng toàn bộ Space, tài liệu và lịch sử chat liên quan sẽ bị xóa vĩnh viễn."
+                        confirmLabel="Xóa thành viên"
+                        onConfirm={() => onDelete(user.id)}
+                        trigger={
+                            <DropdownMenuItem
+                                variant="destructive"
+                                closeOnClick={false}
+                                className="cursor-pointer max-md:min-h-11"
+                            >
+                                <Trash2 className="w-4 h-4 mr-2" />
+                                <span>Xóa thành viên</span>
+                            </DropdownMenuItem>
+                        }
+                    />
                 </DropdownMenuContent>
             </DropdownMenu>
-            <Popconfirm
-                title="Xóa thành viên?"
-                description="Tài khoản cùng toàn bộ Space, tài liệu và lịch sử chat liên quan sẽ bị xóa vĩnh viễn."
-                confirmLabel="Xóa thành viên"
-                onConfirm={() => onDelete(user.id)}
-                trigger={<Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" aria-label={`Xóa thành viên ${user.fullName}`}><Trash2 className="size-4" /></Button>}
-            />
         </div>
     );
 }

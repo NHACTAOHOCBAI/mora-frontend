@@ -2,6 +2,8 @@ import { apiClient } from "@/services/api-client";
 import { UserPlus, Users, UserMinus, FileCheck2, FileX2, Layers, ClipboardList, Gauge, TriangleAlert } from "lucide-react";
 
 export const icons = {
+  ADMIN_SPACE_NOTICE: [Users, "text-muted-foreground"],
+  ADMIN_DOCUMENT_NOTICE: [FileCheck2, "text-muted-foreground"],
   SPACE_INVITATION: [UserPlus, "text-muted-foreground"],
   SPACE_MEMBER_JOINED: [Users, "text-muted-foreground"],
   SPACE_MEMBER_LEFT: [UserMinus, "text-muted-foreground"],
@@ -54,6 +56,8 @@ export function destination(n: Notice) {
       return n.invitationStatus === "PENDING" ? "/app?invitationId=" + n.targetId : "/app";
     case "SPACE_MEMBER_JOINED":
     case "SPACE_MEMBER_LEFT": return base + "/settings?tab=members";
+    case "ADMIN_SPACE_NOTICE":
+    case "ADMIN_DOCUMENT_NOTICE":
     case "SPACE_MEMBER_REMOVED": return "/app";
     case "DOCUMENT_READY":
     case "DOCUMENT_FAILED": return base + "?documentId=" + n.targetId;

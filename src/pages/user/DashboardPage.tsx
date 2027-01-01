@@ -222,13 +222,14 @@ export function DashboardPage() {
           >
             <SelectTrigger
               aria-label="Sắp xếp không gian"
+              size="sm"
               className="w-full sm:w-44"
             >
               <SelectValue>
                 {sort === "newest" ? "Mới tạo" : "Tên A–Z"}
               </SelectValue>
             </SelectTrigger>
-            <SelectContent alignItemWithTrigger={false} align="end">
+            <SelectContent align="end">
               <SelectItem value="newest">Mới tạo</SelectItem>
               <SelectItem value="name">Tên A–Z</SelectItem>
             </SelectContent>

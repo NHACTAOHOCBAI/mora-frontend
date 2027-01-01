@@ -141,12 +141,12 @@ export function AdminAiSettingsPage() {
                 return (
                   <div key={field} className="grid min-w-0 gap-1.5 text-sm font-medium">
                     <label htmlFor={field}>{label}</label>
-                    <Select value={selected} disabled={!models.length}
+                    <Select value={selected || null} disabled={!models.length}
                       onValueChange={value => setForm({ ...form, [field]: value ?? '' })}>
-                      <SelectTrigger id={field} size="sm" className="w-full min-w-0 max-w-full font-normal md:w-fit md:min-w-40" aria-invalid={!selected}>
+                      <SelectTrigger id={field} className="w-full min-w-0 max-w-full font-normal md:w-fit md:min-w-40" aria-invalid={!selected}>
                         <SelectValue placeholder="Chọn model" />
                       </SelectTrigger>
-                      <SelectContent align="start" alignItemWithTrigger={false} className="w-max min-w-(--anchor-width) max-w-(--available-width)">
+                      <SelectContent className="w-max min-w-(--anchor-width)">
                         {models.map(model => <SelectItem key={model} value={model}>{model}</SelectItem>)}
                       </SelectContent>
                     </Select>

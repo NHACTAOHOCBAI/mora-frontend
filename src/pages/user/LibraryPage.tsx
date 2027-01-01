@@ -30,12 +30,12 @@ function Filter({ title, value, choices, set }: {
 }) {
   return (
     <Select value={value} onValueChange={v => { if (v) set(v); }}>
-      <SelectTrigger aria-label={title} className="min-w-0 max-md:w-full max-md:min-h-11 md:max-w-44">
-        <SelectValue className="truncate">{choices[value] ?? title}</SelectValue>
+      <SelectTrigger aria-label={title} size="sm" className="max-md:w-full md:max-w-44">
+        <SelectValue>{choices[value] ?? title}</SelectValue>
       </SelectTrigger>
-      <SelectContent alignItemWithTrigger={false}>
+      <SelectContent>
         {Object.entries(choices).map(([key, label]) => (
-          <SelectItem key={key} value={key} className="max-w-72 truncate max-md:min-h-11">{label}</SelectItem>
+          <SelectItem key={key} value={key}>{label}</SelectItem>
         ))}
       </SelectContent>
     </Select>

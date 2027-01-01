@@ -29,6 +29,22 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
+const planLabels = {
+  "FREE": "Miễn phí · 2 Space · 300 nghìn token",
+  "PRO": "Pro · 10 Space · 3 triệu token",
+  "TEAM": "Team · 25 Space · 12 triệu token"
+};
+
+const roleLabels = {
+  "ROLE_USER": "Thành viên",
+  "ROLE_ADMIN": "Quản trị viên"
+};
+
+const statusLabels = {
+  "true": "Hoạt động",
+  "false": "Khóa tài khoản"
+};
+
 export const AdminUsersPage: React.FC = () => {
   const queryClient = useQueryClient();
   const { updateUser, deleteUser } = useAdminUsers();
@@ -129,36 +145,38 @@ export const AdminUsersPage: React.FC = () => {
               </div>
 
               {editRole !== 'ROLE_ADMIN' && <div className="space-y-2">
-                <label className="text-xs font-semibold text-muted-foreground">Gói sử dụng</label>
-                <Select value={editPlan} onValueChange={(val) => setEditPlan(val as PlanTier)}>
-                  <SelectTrigger className="w-full border border-border cursor-pointer"><SelectValue /></SelectTrigger>
-                  <SelectContent><SelectItem value="FREE">Free · 2 Space · 300k token</SelectItem><SelectItem value="PRO">Pro · 10 Space · 3M token</SelectItem><SelectItem value="TEAM">Team · 25 Space · 12M token</SelectItem></SelectContent>
+                <label htmlFor="member-plan" className="text-xs font-semibold text-muted-foreground">Gói sử dụng</label>
+                <Select items={planLabels} value={editPlan} onValueChange={value => { if (value) setEditPlan(value as PlanTier); }}>
+                  <SelectTrigger id="member-plan" className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(planLabels).map(([value, title]) => (
+                      <SelectItem key={value} value={value}>{title}</SelectItem>
+                    ))}
+                  </SelectContent>
                 </Select>
                 <p className="type-meta text-muted-foreground">Nâng gói có hiệu lực ngay; hạ gói áp dụng ở chu kỳ tiếp theo.</p>
               </div>}
 
               <div className="space-y-2">
-                <label className="text-xs font-semibold text-muted-foreground">Vai trò thành viên</label>
-                <Select value={editRole} onValueChange={(val) => setEditRole(val as Role)}>
-                  <SelectTrigger className="w-full border border-border cursor-pointer">
-                    <SelectValue placeholder="Chọn vai trò" />
-                  </SelectTrigger>
+                <label htmlFor="member-role" className="text-xs font-semibold text-muted-foreground">Vai trò thành viên</label>
+                <Select items={roleLabels} value={editRole} onValueChange={value => { if (value) setEditRole(value as Role); }}>
+                  <SelectTrigger id="member-role" className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="ROLE_USER">User (Thành viên)</SelectItem>
-                    <SelectItem value="ROLE_ADMIN">Admin (Quản trị viên)</SelectItem>
+                    {Object.entries(roleLabels).map(([value, title]) => (
+                      <SelectItem key={value} value={value}>{title}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-semibold text-muted-foreground">Trạng thái hoạt động</label>
-                <Select value={editActive ? "true" : "false"} onValueChange={(val) => setEditActive(val === "true")}>
-                  <SelectTrigger className="w-full border border-border cursor-pointer">
-                    <SelectValue placeholder="Chọn trạng thái" />
-                  </SelectTrigger>
+                <label htmlFor="member-status" className="text-xs font-semibold text-muted-foreground">Trạng thái hoạt động</label>
+                <Select items={statusLabels} value={String(editActive)} onValueChange={value => { if (value) setEditActive(value === "true"); }}>
+                  <SelectTrigger id="member-status" className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="true">Hoạt động</SelectItem>
-                    <SelectItem value="false">Khóa tài khoản</SelectItem>
+                    {Object.entries(statusLabels).map(([value, title]) => (
+                      <SelectItem key={value} value={value}>{title}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>

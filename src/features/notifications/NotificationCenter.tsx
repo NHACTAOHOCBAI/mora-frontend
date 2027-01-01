@@ -64,13 +64,13 @@ function NotificationFilter({ compact, count, category, setCategory }: {
       </TabsList>
       {!compact && (
         <Select value={category} onValueChange={value => { if (value) setCategory(value); }}>
-          <SelectTrigger aria-label="Loại thông báo" className="min-w-44 max-sm:w-full max-md:min-h-11">
+          <SelectTrigger aria-label="Loại thông báo" size="sm" className="min-w-44 max-sm:w-full">
             <ListFilter className="size-4 text-muted-foreground" />
-            <SelectValue className="flex-1">{categories[category]}</SelectValue>
+            <SelectValue>{categories[category]}</SelectValue>
           </SelectTrigger>
-          <SelectContent alignItemWithTrigger={false} align="end">
+          <SelectContent align="end">
             {Object.entries(categories).map(([value, title]) =>
-              <SelectItem key={value} value={value} className="max-md:min-h-11">{title}</SelectItem>)}
+              <SelectItem key={value} value={value}>{title}</SelectItem>)}
           </SelectContent>
         </Select>
       )}

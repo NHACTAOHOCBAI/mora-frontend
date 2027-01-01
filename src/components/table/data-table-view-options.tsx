@@ -1,8 +1,9 @@
 import type { Table } from "@tanstack/react-table";
 import {
-    Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue,
+    Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { Settings2 } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Settings2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 import {
     DropdownMenu,
@@ -43,37 +44,38 @@ export function CardSort<TData>({ table }: { table: Table<TData> }) {
     const sort = table.getState().sorting[0];
     const columns = table.getAllColumns().filter(column => column.getCanSort());
     const labels: Record<string, string> = { default: "Sắp xếp mặc định" };
-    const groups = columns.map(({ id }) => {
-        const label = columnLabelMap[id] || toReadableLabel(id);
-        labels["+" + id] = label + " · Tăng dần";
-        labels["-" + id] = label + " · Giảm dần";
-        return { id, label };
-    });
+    for (const { id } of columns) labels[id] = columnLabelMap[id] || toReadableLabel(id);
+    const directionLabel = sort?.desc ? "Giảm dần · Đổi sang tăng dần" : "Tăng dần · Đổi sang giảm dần";
 
     return (
+        <div className="flex w-full items-center gap-1 md:w-auto">
         <Select
             items={labels}
-            value={sort ? (sort.desc ? "-" : "+") + sort.id : "default"}
+            value={sort?.id ?? "default"}
             onValueChange={value => {
                 if (value === null) return;
-                table.setSorting(value === "default" ? [] : [{ id: value.slice(1), desc: value.startsWith("-") }]);
+                table.setSorting(value === "default" ? [] : [{ id: value, desc: table.getColumn(value)?.getFirstSortDir() === "desc" }]);
                 table.setPageIndex(0);
             }}
         >
-            <SelectTrigger aria-label="Sắp xếp" className="w-full md:w-64 max-md:min-h-11" size="sm">
+            <SelectTrigger aria-label="Sắp xếp" className="flex-1 md:w-48" size="sm">
                 <SelectValue />
             </SelectTrigger>
-            <SelectContent align="start" alignItemWithTrigger={false}>
+            <SelectContent>
                 <SelectItem value="default">{labels.default}</SelectItem>
-                {groups.map(({ id, label }) => (
-                    <SelectGroup key={id}>
-                        <SelectLabel>{label}</SelectLabel>
-                        <SelectItem value={"+" + id}>{labels["+" + id]}</SelectItem>
-                        <SelectItem value={"-" + id}>{labels["-" + id]}</SelectItem>
-                    </SelectGroup>
+                {columns.map(({ id }) => (
+                    <SelectItem key={id} value={id}>{labels[id]}</SelectItem>
                 ))}
             </SelectContent>
         </Select>
+        {sort && <Button variant="outline" size="icon" className="size-8" aria-label={directionLabel} title={directionLabel}
+            onClick={() => {
+                table.setSorting([{ id: sort.id, desc: !sort.desc }]);
+                table.setPageIndex(0);
+            }}>
+            {sort.desc ? <ArrowDownWideNarrow /> : <ArrowUpNarrowWide />}
+        </Button>}
+        </div>
     );
 }
 

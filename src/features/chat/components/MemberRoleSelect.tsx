@@ -30,11 +30,10 @@ export function MemberRoleSelect({
         if (next === "EDITOR" || next === "VIEWER") onChange(next);
       }}
     >
-      <SelectTrigger aria-label={label} className="min-w-36 h-9">
+      <SelectTrigger aria-label={label} className="min-w-36">
         <SelectValue>{ROLE_DETAILS[value].label}</SelectValue>
       </SelectTrigger>
       <SelectContent
-        alignItemWithTrigger={false}
         className="w-72 max-w-[calc(100vw-3rem)]"
       >
         {(["EDITOR", "VIEWER"] as const).map((role) => (

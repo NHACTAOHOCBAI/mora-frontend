@@ -33,13 +33,13 @@ export function DataTablePagination<TData>({
                     <Select
                         value={`${table.getState().pagination.pageSize}`}
                         onValueChange={(value) => {
-                            table.setPageSize(Number(value));
+                            if (value) table.setPageSize(Number(value));
                         }}
                     >
-                        <SelectTrigger size="sm" className="w-19">
+                        <SelectTrigger aria-label="Số dòng mỗi trang" size="sm" className="w-19">
                             <SelectValue placeholder="Dòng" />
                         </SelectTrigger>
-                        <SelectContent side="bottom" align="end" alignItemWithTrigger={false} className="min-w-0">
+                        <SelectContent align="end" className="min-w-0">
                             {[10, 20, 50].map((pageSize) => (
                                 <SelectItem key={pageSize} value={`${pageSize}`}>
                                     {pageSize}
