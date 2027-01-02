@@ -1,4 +1,5 @@
 import { pdfCount, planName } from '@/features/billing/pdf-limits';
+import { formatDate } from '@/lib/date-time';
 import { Link, useParams } from 'react-router-dom';
 import type React from 'react';
 import { ArrowLeft, CalendarDays, FileText, FolderOpen, HardDrive, History, UserRound, Users } from 'lucide-react';
@@ -142,7 +143,7 @@ export function AdminUserDetailPage() {
         <Meta label="ID" value={`#${user.id}`} />
         <Meta label="Vai trò" value={admin ? 'Quản trị viên' : 'Thành viên'} />
         <Meta label="Gói sử dụng" value={admin ? 'Không giới hạn' : planName[user.planTier ?? 'FREE']} />
-        <Meta label="Ngày tham gia" value={new Date(user.createdAt).toLocaleDateString('vi-VN')} />
+        <Meta label="Ngày tham gia" value={formatDate(user.createdAt)} />
       </div>
     </header>
     <AdminAiUsageSummary kind="users" id={user.id} />

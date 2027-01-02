@@ -5,13 +5,14 @@ import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/date-time";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { readerUrl, useFavorite, type LibraryDoc, type Mark } from "./library";
 import { BookmarkActions, FavoriteButton } from "./ReadingTools";
 
 const labels = { READY: "Sẵn sàng", UPLOADING: "Đang tải lên", PARSING: "Đang phân tích", INDEXING: "Đang lập chỉ mục", FAILED: "Thất bại" };
 const size = (bytes: number) => !bytes ? "—" : bytes < 1048576 ? Math.ceil(bytes / 1024) + " KB" : (bytes / 1048576).toFixed(1) + " MB";
-const date = (time?: string) => time ? new Date(time).toLocaleDateString("vi-VN") : "Chưa mở";
+const date = (time?: string) => formatDate(time, { dateStyle: "short" }, "Chưa mở");
 const fileUrl = (d: LibraryDoc) => readerUrl(d.spaceId, d.id);
 
 function Status({ doc }: { doc: LibraryDoc }) {

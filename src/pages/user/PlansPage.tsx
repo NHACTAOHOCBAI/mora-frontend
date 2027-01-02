@@ -10,6 +10,7 @@ import { UsageMeter } from '@/features/billing/components/UsageMeter';
 import { useEntitlement } from '@/features/billing/hooks/useEntitlement';
 import { billingApi, type Plan, type PlanTier } from '@/features/billing/services/billing-api';
 import { getErrorMessage } from '@/lib/api-error';
+import { formatDate } from '@/lib/date-time';
 import { toast } from 'sonner';
 
 export function PlansPage() {
@@ -69,7 +70,7 @@ export function PlansPage() {
 
   const upgrading = !!selected && selected.tokenLimit > data.tokenLimit;
   const waiting = data.pendingUpgrade;
-  const renewal = new Date(data.periodEndsAt).toLocaleDateString('vi-VN');
+  const renewal = formatDate(data.periodEndsAt);
   const scheduled = plans.data.find(plan => plan.code === data.scheduledPlan);
   return (
     <div className="mx-auto w-full max-w-6xl space-y-7 p-4 sm:p-6 md:p-8">
@@ -99,7 +100,7 @@ export function PlansPage() {
               <span className="font-semibold">Nâng lên {planName[waiting.requestedPlan]}</span>
               <span className="rounded-full bg-amber-400/25 px-2 py-0.5 text-xs font-medium text-amber-900 dark:text-amber-200">Chờ duyệt</span>
             </div>
-            <p className="text-xs text-muted-foreground">Đã gửi <time dateTime={waiting.createdAt} title={dateTime(waiting.createdAt)}>{new Date(waiting.createdAt).toLocaleDateString('vi-VN')}</time></p>
+            <p className="text-xs text-muted-foreground">Đã gửi <time dateTime={waiting.createdAt} title={dateTime(waiting.createdAt)}>{formatDate(waiting.createdAt)}</time></p>
           </div>
           <Button variant="outline" disabled={request.isPending} onClick={() => request.mutate(waiting.id)}>Hủy yêu cầu</Button>
         </div>}

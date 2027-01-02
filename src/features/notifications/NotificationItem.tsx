@@ -6,6 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn, toAlias } from "@/lib/utils";
+import { formatDateTime, formatTime } from "@/lib/date-time";
 import { dayGroup, destination, elapsed, icons, type Notice } from "./notifications";
 import { useNotificationActions } from "./useNotifications";
 
@@ -39,9 +40,9 @@ export function NotificationItem({ n, now, close }: Props) {
   const navigate = useNavigate();
   const pending = change.isPending || invitation.isPending;
   const accepted = n.invitationStatus === "ACCEPTED" && !!n.spaceId;
-  const timestamp = <time dateTime={n.createdAt} title={date.toLocaleString("vi-VN")}
+  const timestamp = <time dateTime={n.createdAt} title={formatDateTime(date, { dateStyle: "short", timeStyle: "medium" })}
     className="type-meta shrink-0 text-muted-foreground">{dayGroup(date, now) === "Hôm qua"
-      ? date.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
+      ? formatTime(date)
       : elapsed(date, now)}</time>;
 
   function open() {

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popconfirm } from "@/components/ui/popconfirm";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { formatDateTime } from "@/lib/date-time";
 import { useSpaceSocket } from "@/features/chat/hooks/useSpaceSocket";
 import { getErrorMessage } from "@/lib/api-error";
 import { useSpaceDetail } from "@/features/chat/hooks/useSpace";
@@ -18,7 +19,6 @@ import { NoteSession } from "./note-session";
 const NoteEditor = lazy(() => import("./NoteEditor").then((module) => ({ default: module.NoteEditor })));
 
 const queryKey = (spaceId: number) => ["space-notes", spaceId];
-const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" });
 const phases = {
   loading: "Đang tải ghi chú…",
   saving: null,
@@ -229,7 +229,7 @@ function NotesWorkspace({ spaceId, noteId, userId }: { spaceId: number; noteId?:
                     className="min-w-0 rounded-xl border p-4 transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring">
                     <span className="block truncate font-medium" title={note.title}>{note.title}</span>
                     <time className="mt-3 block text-xs text-muted-foreground" dateTime={note.updatedAt}>
-                      Cập nhật {dateFormat.format(new Date(note.updatedAt))}
+                      Cập nhật {formatDateTime(note.updatedAt)}
                     </time>
                   </Link>
                 ))}

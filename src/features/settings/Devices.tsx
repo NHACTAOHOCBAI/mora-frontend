@@ -5,11 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { formatDateTime } from "@/lib/date-time";
 import { Panel, Retry } from "./Panel";
 import { account, type Device } from "./account";
 
-const time = (value: string) =>
-  new Date(value).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" });
+const time = (value: string) => formatDateTime(value);
 export function Devices() {
   const { logout, user } = useAuth();
   const list = useQuery({

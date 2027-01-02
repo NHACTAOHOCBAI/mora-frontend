@@ -32,6 +32,7 @@ import {
   TooltipContent,
 } from "@/components/ui/tooltip";
 import { cn, toAlias } from "@/lib/utils";
+import { formatDateTime, formatTime } from "@/lib/date-time";
 import { canGroupMessages, getMessageKind } from "../utils/message-grouping";
 
 interface MemoizedMessageItemProps {
@@ -74,13 +75,10 @@ const MemoizedMessageItem = React.memo(
     const timestamp = new Date(message.timestamp);
     const canCopyAnswer = isAI && message.id > 0 && !!message.text.trim();
     const hasTimestamp = Number.isFinite(timestamp.getTime());
-    const timeLabel = hasTimestamp
-      ? timestamp.toLocaleTimeString("vi-VN", {
-          hour: "2-digit",
-          minute: "2-digit",
-        })
+    const timeLabel = hasTimestamp ? formatTime(timestamp, { hour: "2-digit", minute: "2-digit" }, "") : "";
+    const fullTimeLabel = hasTimestamp
+      ? formatDateTime(timestamp, { dateStyle: "short", timeStyle: "medium" }, "")
       : "";
-    const fullTimeLabel = hasTimestamp ? timestamp.toLocaleString("vi-VN") : "";
     return (
       <div
         key={message.id}

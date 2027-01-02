@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { DisclosureCard } from '@/components/ui/disclosure-card';
 import type { AiSettingsChange, AiSettingsHistoryEntry, PageResponse } from '@/features/admin/services/admin-api';
+import { formatDateTime } from '@/lib/date-time';
 
 const groups = { CHAT: 'Chat', PRICING: 'Giá' } as const;
 const labels: Record<string, string> = {
@@ -11,7 +12,6 @@ const labels: Record<string, string> = {
   vndPerUsd: 'Tỷ giá VND / USD',
   pricingVersion: 'Phiên bản giá',
 };
-const dateFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
 
 interface HistoryProps {
   result?: PageResponse<AiSettingsHistoryEntry>;
@@ -56,7 +56,7 @@ function HistoryEntry({ entry }: { entry: AiSettingsHistoryEntry }) {
         <span className="font-medium">
           {entry.actorName}
           <time dateTime={entry.savedAt} className="block text-xs font-normal text-muted-foreground">
-            {dateFormat.format(new Date(entry.savedAt))}
+            {formatDateTime(entry.savedAt)}
           </time>
         </span>
       }>

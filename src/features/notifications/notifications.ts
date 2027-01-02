@@ -1,4 +1,5 @@
 import { apiClient } from "@/services/api-client";
+import { formatDate } from "@/lib/date-time";
 import { UserPlus, Users, UserMinus, FileCheck2, FileX2, Layers, ClipboardList, Gauge, TriangleAlert } from "lucide-react";
 
 export const icons = {
@@ -85,5 +86,5 @@ export function elapsed(date: Date, now: Date) {
   if (minutes < 1) return "Vừa xong";
   if (minutes < 60) return relative.format(-minutes, "minute");
   if (minutes < 1440) return relative.format(-Math.floor(minutes / 60), "hour");
-  return minutes < 10080 ? relative.format(-Math.floor(minutes / 1440), "day") : date.toLocaleDateString("vi-VN");
+  return minutes < 10080 ? relative.format(-Math.floor(minutes / 1440), "day") : formatDate(date);
 }

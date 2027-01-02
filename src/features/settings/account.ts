@@ -1,4 +1,5 @@
 import { apiClient } from "@/services/api-client";
+import { formatDate } from "@/lib/date-time";
 import type { ApiResponse } from "@/features/chat/types";
 import type { UserResponse } from "@/features/auth/types";
 
@@ -42,4 +43,4 @@ export const account = {
   logout: (token: string) =>
     apiClient.post("/auth/logout", null, { headers: { Authorization: "Bearer " + token } }),
 };
-export const date = (value: string) => new Date(value).toLocaleDateString("vi-VN");
+export const date = (value: string) => formatDate(value);

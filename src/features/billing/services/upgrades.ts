@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/services/api-client';
+import { formatDateTime } from '@/lib/date-time';
 import type { PlanTier } from './billing-api';
 
 export const labels = { PENDING: 'Chờ duyệt', APPROVED: 'Đã duyệt', REJECTED: 'Từ chối', CANCELLED: 'Đã hủy' };
@@ -29,4 +30,4 @@ export const upgrades = {
 export function useUpgradeStats() {
   return useQuery({ queryKey: ['admin-upgrades', 'stats'], queryFn: () => get<Record<Status, number>>(admin + '/stats'), refetchInterval: 15000 });
 }
-export const dateTime = (date: string) => new Date(date).toLocaleString('vi-VN');
+export const dateTime = (date: string) => formatDateTime(date, { dateStyle: 'short', timeStyle: 'medium' });

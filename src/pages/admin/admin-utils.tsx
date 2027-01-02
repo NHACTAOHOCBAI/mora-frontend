@@ -1,7 +1,8 @@
 /* eslint-disable react-refresh/only-export-components */
 import type { DocumentStatus } from '@/features/admin/services/admin-api';
+import { formatDateTime } from '@/lib/date-time';
 
-export const dateTime = (value?: string) => value ? new Date(value).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+export const dateTime = (value?: string) => formatDateTime(value);
 export const bytes = (value?: number) => value == null ? '—' : value < 1024 * 1024 ? `${Math.ceil(value / 1024)} KB` : `${(value / 1024 / 1024).toFixed(1)} MB`;
 const labels: Record<DocumentStatus, string> = { UPLOADING: 'Đang tải lên', PARSING: 'Đang đọc', INDEXING: 'Đang lập chỉ mục', READY: 'Sẵn sàng', FAILED: 'Thất bại' };
 const statusStyles: Record<DocumentStatus, string> = { UPLOADING: 'border-blue-500/20 bg-blue-500/10 text-blue-700 dark:text-blue-400', PARSING: 'border-blue-500/20 bg-blue-500/10 text-blue-700 dark:text-blue-400', INDEXING: 'border-blue-500/20 bg-blue-500/10 text-blue-700 dark:text-blue-400', READY: 'border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400', FAILED: 'border-destructive/20 bg-destructive/10 text-destructive' };

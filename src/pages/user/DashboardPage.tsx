@@ -1,4 +1,5 @@
 import { pdfCount } from '@/features/billing/pdf-limits';
+import { formatDate, formatDateTime } from "@/lib/date-time";
 import { ErrorView } from "@/components/shared/ErrorView";
 import { ArrowUpDown, LibraryBig, WifiOff, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -39,9 +40,7 @@ import {
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/api-error";
 
-const dateTime = (value?: string) => value && Number.isFinite(Date.parse(value))
-  ? new Date(value).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" })
-  : "—";
+const dateTime = (value?: string) => formatDateTime(value);
 
 const processingLabel = { UPLOADING: "Đang tải lên", PARSING: "Đang đọc PDF", INDEXING: "Đang lập chỉ mục" } as const;
 const SPACES_PER_PAGE = 9;
@@ -360,11 +359,7 @@ export function DashboardPage() {
                     <div className="mt-auto pt-3 border-t border-border flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="text-muted-foreground">
                         Ngày tạo:{" "}
-                        {Number.isFinite(Date.parse(space.createdAt))
-                          ? new Date(space.createdAt).toLocaleDateString(
-                              "vi-VN",
-                            )
-                          : "—"}
+                        {formatDate(space.createdAt)}
                       </span>
                       <Link
                         to={`/space/${space.id}`}

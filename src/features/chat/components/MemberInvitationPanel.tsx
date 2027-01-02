@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { formatDateTime } from "@/lib/date-time";
 import {
   Select,
   SelectContent,
@@ -267,7 +268,7 @@ export function MemberInvitationPanel({
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
                   <Clock className="size-3" />
                   {invitation.expiresAt
-                    ? `Hết hạn ${new Date(invitation.expiresAt).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" })}`
+                    ? `Hết hạn ${formatDateTime(invitation.expiresAt)}`
                     : "Không hết hạn"}
                 </span>
               </div>
