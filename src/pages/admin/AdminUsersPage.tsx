@@ -103,7 +103,10 @@ export const AdminUsersPage: React.FC = () => {
 
   return (
     <div className="space-y-4 w-full">
-      <h1 className="type-page-title">Quản lý thành viên</h1>
+      <header>
+        <h1 className="type-page-title">Quản lý thành viên</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Tra cứu thành viên theo tên hoặc email, cập nhật vai trò và trạng thái tài khoản.</p>
+      </header>
 
       <CrudTable<UserResponse>
         columns={userColumns(handleEditClick, handleStatus, handleImpersonate)}

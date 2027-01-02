@@ -94,10 +94,12 @@ export function PlansPage() {
           </p>
         )}
         {waiting && <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
-          <div className="space-y-1">
-            <span className="inline-block rounded-full bg-amber-400/25 px-2 py-1 text-xs font-medium text-amber-900 dark:text-amber-200">Chờ duyệt</span>
-            <p>{data.planName} → {planName[waiting.requestedPlan]} · {dateTime(waiting.createdAt)}</p>
-            <p>Bạn vẫn sử dụng quyền lợi gói {data.planName}.</p>
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold">Nâng lên {planName[waiting.requestedPlan]}</span>
+              <span className="rounded-full bg-amber-400/25 px-2 py-0.5 text-xs font-medium text-amber-900 dark:text-amber-200">Chờ duyệt</span>
+            </div>
+            <p className="text-xs text-muted-foreground">Đã gửi <time dateTime={waiting.createdAt} title={dateTime(waiting.createdAt)}>{new Date(waiting.createdAt).toLocaleDateString('vi-VN')}</time></p>
           </div>
           <Button variant="outline" disabled={request.isPending} onClick={() => request.mutate(waiting.id)}>Hủy yêu cầu</Button>
         </div>}
@@ -124,17 +126,24 @@ export function PlansPage() {
             if (active) label = 'Đang sử dụng';
             if (pending) label = 'Đã đặt lịch';
             return (
-              <article key={plan.code} className={`space-y-5 rounded-2xl border bg-card p-5 ${recommended ? 'border-primary' : ''}`}>
+              <article key={plan.code} className={`flex min-w-0 flex-col gap-5 rounded-2xl border bg-card p-5 ${recommended ? 'border-primary' : ''}`}>
                 <div className="flex items-center justify-between">
                   <h3 className="text-xl font-semibold">{plan.name}</h3>
                   {recommended && <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">Đề xuất</span>}
                 </div>
-                <div className="space-y-1 text-sm">
-                  <p><strong>{plan.tokenLimit.toLocaleString('vi-VN')}</strong> token AI mỗi tháng</p>
-                  <p>Sở hữu tối đa {plan.maxOwnedSpaces} Space</p>
-                  <p>{plan.maxDocumentsPerSpace} PDF mỗi Space · {plan.maxDocumentSizeBytes / 1048576} MB/tệp</p>
-                </div>
-                <Button className="w-full" variant={upgrade ? 'default' : 'outline'}
+                <p className="space-y-1">
+                  <strong className="block text-[32px] leading-tight font-semibold tracking-tight tabular-nums">{plan.tokenLimit.toLocaleString('vi-VN')}</strong>
+                  <span className="block text-sm text-muted-foreground">token AI mỗi tháng</span>
+                </p>
+                <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 border-t pt-4 text-sm">
+                  <dt className="text-muted-foreground">Số Space tối đa</dt>
+                  <dd className="text-right font-medium tabular-nums">{plan.maxOwnedSpaces}</dd>
+                  <dt className="text-muted-foreground">PDF mỗi Space</dt>
+                  <dd className="text-right font-medium tabular-nums">{plan.maxDocumentsPerSpace}</dd>
+                  <dt className="text-muted-foreground">Dung lượng mỗi tệp</dt>
+                  <dd className="text-right font-medium tabular-nums">{plan.maxDocumentSizeBytes / 1048576} MB</dd>
+                </dl>
+                <Button className="mt-auto w-full" variant={upgrade ? 'default' : 'outline'}
                   disabled={active || pending || !!waiting || (upgrade && !!scheduled) || request.isPending || change.isPending}
                   onClick={() => setSelected(plan)}>
                   {change.isPending && change.variables === plan.code ? 'Đang cập nhật…' : label}
@@ -159,17 +168,28 @@ export function PlansPage() {
         </div>
       </section>}
       <Dialog open={!!selected} onOpenChange={open => { if (!open) setSelected(null); }}>
-        <DialogContent>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{upgrading ? "Yêu cầu nâng lên" : "Chuyển sang gói"} {selected?.name}?</DialogTitle>
             <DialogDescription>
-              {upgrading ? `Bạn đang dùng gói ${data.planName}. Sau khi quản trị viên phê duyệt, chu kỳ mới bắt đầu với ${selected?.tokenLimit.toLocaleString("vi-VN")} token AI mỗi tháng.` : <>
-              Từ ngày {renewal}, bạn có thể sở hữu tối đa {selected?.maxOwnedSpaces} Space và dùng {selected?.tokenLimit.toLocaleString('vi-VN')} token AI mỗi tháng.
-              Nếu số Space vượt giới hạn vào ngày chuyển, bạn sẽ giữ gói hiện tại. Tài liệu cũ vẫn được giữ. Nếu Space đầy hoặc vượt hạn mức mới, bạn cần xóa bớt tài liệu trước khi tải thêm.
-              </>}{" "}
-              {selected && `Gói ${selected.name} cho phép ${selected.maxOwnedSpaces} Space, ${selected.maxDocumentsPerSpace} PDF mỗi Space và ${selected.maxDocumentSizeBytes / 1048576} MB/tệp.`}
+              {upgrading ? `Gói hiện tại: ${data.planName}. Chu kỳ mới bắt đầu khi quản trị viên duyệt yêu cầu.` :
+                <>Dự kiến áp dụng từ <strong className="font-medium text-foreground">{renewal}</strong>.</>}
             </DialogDescription>
           </DialogHeader>
+          {selected && <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 rounded-xl bg-muted/50 px-4 py-3 text-sm">
+            <dt className="text-muted-foreground">Token AI mỗi tháng</dt>
+            <dd className="text-right font-semibold tabular-nums">{selected.tokenLimit.toLocaleString('vi-VN')}</dd>
+            <dt className="text-muted-foreground">Số Space tối đa</dt>
+            <dd className="text-right font-medium">{selected.maxOwnedSpaces}</dd>
+            <dt className="text-muted-foreground">PDF mỗi Space</dt>
+            <dd className="text-right font-medium">{selected.maxDocumentsPerSpace}</dd>
+            <dt className="text-muted-foreground">Dung lượng mỗi tệp</dt>
+            <dd className="text-right font-medium">{selected.maxDocumentSizeBytes / 1048576} MB</dd>
+          </dl>}
+          {selected && !upgrading && <ul className="list-disc space-y-2 pl-4 text-sm leading-relaxed marker:text-muted-foreground">
+            <li>Nếu còn hơn {selected.maxOwnedSpaces} Space vào ngày chuyển, bạn sẽ tiếp tục dùng gói {data.planName}.</li>
+            <li>Tài liệu cũ được giữ nguyên. Khi Space đã đầy, hãy xóa bớt PDF trước khi tải thêm.</li>
+          </ul>}
           <DialogFooter>
             <Button variant="outline" onClick={() => setSelected(null)}>Quay lại</Button>
             <Button disabled={change.isPending || request.isPending} onClick={() => selected && (upgrading ? request.mutate(selected.code) : change.mutate(selected.code))}>{upgrading ? "Gửi yêu cầu" : "Xác nhận chuyển gói"}</Button>

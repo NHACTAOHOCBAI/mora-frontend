@@ -4,10 +4,10 @@ import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
-import { ArrowLeft, Loader2, MailCheck, KeyRound } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { PasswordRecoveryCard } from "@/features/auth/components/PasswordRecoveryCard";
+import { AuthPageCard } from "@/features/auth/components/AuthPageCard";
 import { forgotPasswordSchema } from "@/features/auth/password-recovery-schema";
 import { useForgotPassword } from "@/features/auth/hooks/usePasswordRecovery";
 import { AppApiError, getErrorMessage } from "@/lib/api-error";
@@ -43,16 +43,15 @@ export const ForgotPasswordPage = () => {
     }
   };
   return (
-    <PasswordRecoveryCard title={sentEmail ? "Kiểm tra email của bạn" : "Quên mật khẩu?"}
-      icon={sentEmail ? <MailCheck /> : <KeyRound />}
+    <AuthPageCard title={sentEmail ? "Kiểm tra email của bạn" : "Quên mật khẩu?"}
       description={sentEmail ? "Nếu email này có tài khoản Mora, bạn sẽ nhận được liên kết khôi phục." : "Nhập email tài khoản để nhận liên kết đặt lại mật khẩu."}>
       {sentEmail ? (
-        <div className="space-y-4">
+        <div className="mt-6 space-y-4">
           <div className="rounded-xl border bg-muted/40 p-4 text-center text-sm space-y-2">
             <p className="break-all font-medium">{sentEmail}</p>
             <p className="text-muted-foreground leading-6">Liên kết có hiệu lực trong 30 phút. Hãy kiểm tra cả thư mục spam.</p>
           </div>
-          <Button className="h-10 w-full" disabled={mutation.isPending || seconds > 0}
+          <Button className="mt-2 w-full cursor-pointer rounded-xl py-5 font-medium" disabled={mutation.isPending || seconds > 0}
             onClick={() => void submit({ email: sentEmail })}>
             {mutation.isPending ? <Loader2 className="size-4 animate-spin" /> : null}
             {seconds > 0 ? `Gửi lại sau ${seconds} giây` : "Gửi lại liên kết"}
@@ -61,25 +60,26 @@ export const ForgotPasswordPage = () => {
             onClick={() => { setSentEmail(null); form.clearErrors(); }}>Dùng email khác</Button>
         </div>
       ) : (
-        <form onSubmit={event => { void form.handleSubmit(submit)(event); }} className="space-y-4" noValidate>
+        <form onSubmit={event => { void form.handleSubmit(submit)(event); }} className="mt-6 space-y-4" noValidate>
           <div className="space-y-1.5">
-            <label htmlFor="recovery-email" className="type-form-label text-muted-foreground">Email tài khoản</label>
-            <Input id="recovery-email" type="email" autoComplete="email" autoFocus className="h-10"
+            <label htmlFor="recovery-email" className="type-form-label text-muted-foreground">Địa chỉ Email</label>
+            <Input id="recovery-email" type="email" autoComplete="email" className="text-base sm:text-sm"
               placeholder="ban@example.com" disabled={mutation.isPending}
               aria-invalid={!!form.formState.errors.email} aria-describedby="recovery-email-error"
               {...form.register("email")} />
             <p id="recovery-email-error" className="text-xs text-destructive">{form.formState.errors.email?.message}</p>
           </div>
-          <Button type="submit" className="h-10 w-full" disabled={mutation.isPending || seconds > 0}>
+          <Button type="submit" className="mt-2 w-full cursor-pointer rounded-xl py-5 font-medium" disabled={mutation.isPending || seconds > 0}>
             {mutation.isPending && <Loader2 className="size-4 animate-spin" />}
             {mutation.isPending ? "Đang gửi yêu cầu..." : seconds > 0 ? `Thử lại sau ${seconds} giây` : "Gửi liên kết khôi phục"}
           </Button>
         </form>
       )}
       {form.formState.errors.root?.message && <p role="alert" className="text-sm text-destructive">{form.formState.errors.root.message}</p>}
-      <Link to={authHref("/login")} className="inline-flex items-center justify-center gap-2 rounded text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
-        <ArrowLeft className="size-4" />Quay về đăng nhập
+      <Link to={authHref("/login")} className="mt-6 inline-flex items-center gap-2 self-center rounded text-sm font-semibold text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+        <ArrowLeft className="size-4" aria-hidden="true" />
+        Quay về đăng nhập
       </Link>
-    </PasswordRecoveryCard>
+    </AuthPageCard>
   );
 };

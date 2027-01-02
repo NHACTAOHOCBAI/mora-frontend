@@ -126,6 +126,10 @@ const useTable = <T,>({ use, columns, defaultPageSize = 10, dependencies = [], e
         );
     }, [normalizedData.pagination.total, pagination.pageSize]);
 
+    if (data && !isFetching && !isError && pagination.pageIndex >= totalPages) {
+        setPagination({ ...pagination, pageIndex: totalPages - 1 });
+    }
+
     // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table exposes a mutable table instance.
     const table = useReactTable<T>({
         data: normalizedData.data,

@@ -1,3 +1,4 @@
+import { NewPasswordInput } from "@/features/auth/components/NewPasswordInput";
 import { useAuthRedirect } from "@/features/auth/hooks/useAuthRedirect";
 import React from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -29,7 +30,7 @@ const registerSchema = z
     password: z
       .string()
       .min(6, "Mật khẩu phải chứa ít nhất 6 ký tự")
-      .refine(value => new TextEncoder().encode(value).length <= 72, "Mật khẩu không được vượt quá 72 byte UTF-8"),
+      .refine(value => new TextEncoder().encode(value).length <= 72, "Mật khẩu quá dài. Hãy nhập mật khẩu ngắn hơn."),
     confirmPassword: z.string().min(1, "Vui lòng xác nhận lại mật khẩu"),
     acceptsTerms: z.boolean().refine(Boolean, "Bạn cần đồng ý Điều khoản sử dụng"),
     acceptsPrivacy: z.boolean().refine(Boolean, "Bạn cần đồng ý Chính sách quyền riêng tư"),
@@ -140,34 +141,36 @@ export const RegisterPage: React.FC = () => {
           </div>
 
           <div className="space-y-1.5">
-            <label className="type-form-label text-muted-foreground">
+            <label htmlFor="password" className="type-form-label text-muted-foreground">
               Mật khẩu
             </label>
-            <Input
-              type="password"
+            <NewPasswordInput id="password"
+              aria-invalid={!!errors.password}
+              aria-describedby={errors.password ? "password-error" : undefined}
               placeholder="••••••••"
               disabled={isRegistering}
               {...register("password")}
             />
             {errors.password && (
-              <span className="text-xs text-destructive font-medium">
+              <span id="password-error" className="text-xs text-destructive font-medium">
                 {errors.password.message}
               </span>
             )}
           </div>
 
           <div className="space-y-1.5">
-            <label className="type-form-label text-muted-foreground">
+            <label htmlFor="confirmPassword" className="type-form-label text-muted-foreground">
               Xác nhận mật khẩu
             </label>
-            <Input
-              type="password"
+            <NewPasswordInput id="confirmPassword" confirmation
+              aria-invalid={!!errors.confirmPassword}
+              aria-describedby={errors.confirmPassword ? "confirmPassword-error" : undefined}
               placeholder="••••••••"
               disabled={isRegistering}
               {...register("confirmPassword")}
             />
             {errors.confirmPassword && (
-              <span className="text-xs text-destructive font-medium">
+              <span id="confirmPassword-error" className="text-xs text-destructive font-medium">
                 {errors.confirmPassword.message}
               </span>
             )}

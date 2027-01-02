@@ -43,7 +43,10 @@ export function NavMain({
                   {item.icon}
                   <span>{item.title}</span>
                   {item.url === "/admin/plan-requests" && !!pending &&
-                    <span className="ml-auto rounded-full bg-amber-200 px-2 text-xs font-semibold text-amber-950">{pending}</span>}
+                    <span aria-label={`${pending} yêu cầu chờ duyệt`}
+                      className="ml-auto inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-200 text-[10px] leading-none font-semibold tabular-nums text-amber-950">
+                      {pending > 99 ? '99+' : pending}
+                    </span>}
                 </SidebarMenuButton>
               </SidebarMenuItem>
             )
