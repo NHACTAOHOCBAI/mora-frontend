@@ -31,12 +31,6 @@ import {
   TooltipTrigger,
   TooltipContent,
 } from "@/components/ui/tooltip";
-import {
-  Popover,
-  PopoverClose,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { cn, toAlias } from "@/lib/utils";
 import { canGroupMessages, getMessageKind } from "../utils/message-grouping";
 
@@ -267,7 +261,6 @@ const MemoizedMessageItem = React.memo(
                   pageNumber: number;
                   documentId?: number;
                   documentName?: string;
-                  quotes: string[];
                 }
               >();
 
@@ -283,15 +276,7 @@ const MemoizedMessageItem = React.memo(
                     pageNumber: pageNum,
                     documentId: docId,
                     documentName: docName,
-                    quotes: citation.quote ? [citation.quote] : [],
                   });
-                } else {
-                  if (
-                    citation.quote &&
-                    !existing.quotes.includes(citation.quote)
-                  ) {
-                    existing.quotes.push(citation.quote);
-                  }
                 }
               });
 
@@ -307,33 +292,16 @@ const MemoizedMessageItem = React.memo(
                       : docId
                         ? `Tài liệu #${docId} - Trang ${citation.pageNumber}`
                         : `Trang ${citation.pageNumber}`;
-                    const quotesText = citation.quotes.join("\n---\n");
 
                     return (
-                      <Popover key={idx}>
-                        <PopoverTrigger className="flex h-7 min-w-0 max-w-[min(100%,260px)] items-center gap-1 rounded-lg border border-border bg-card px-2.5 text-xs font-semibold transition-all duration-200 hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-ring">
-                          <MapPin className="w-2.5 h-2.5 shrink-0 text-primary" />
-                          <span className="truncate">{docDisplayName}</span>
-                        </PopoverTrigger>
-                        <PopoverContent>
-                          <p className="pr-4 text-sm font-semibold leading-5 break-words">
-                            {citation.documentName || (docId ? `Tài liệu #${docId}` : "Nguồn tài liệu")}
-                          </p>
-                          <p className="mt-1 text-xs text-muted-foreground">Trang {citation.pageNumber}</p>
-                          {quotesText && (
-                            <blockquote className="mt-3 max-h-36 overflow-y-auto border-l-2 border-primary/40 pl-3 text-xs leading-5 text-muted-foreground whitespace-pre-wrap">
-                              {quotesText}
-                            </blockquote>
-                          )}
-                          <PopoverClose
-                            render={<Button type="button" size="sm" className="mt-3 w-full" />}
-                            onClick={() => onCitationClick(citation.pageNumber, docId)}
-                          >
-                            <FileText className="size-3.5" />
-                            Mở trang trong PDF
-                          </PopoverClose>
-                        </PopoverContent>
-                      </Popover>
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => onCitationClick(citation.pageNumber, docId)}
+                        className="flex cursor-pointer h-7 min-w-0 max-w-[min(100%,260px)] items-center gap-1 rounded-lg border border-border bg-card px-2.5 text-xs font-semibold transition-all duration-200 hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-ring">
+                        <MapPin className="w-2.5 h-2.5 shrink-0 text-primary" />
+                        <span className="truncate">{docDisplayName}</span>
+                      </button>
                     );
                   })}
                 </div>
