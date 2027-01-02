@@ -1,3 +1,4 @@
+import { useUpgradeStats } from "@/features/billing/services/upgrades"
 import { Link, useLocation } from "react-router-dom"
 import {
   SidebarGroup,
@@ -15,6 +16,7 @@ export function NavMain({
   groups: { label: string; items: { title: string; url: string; icon?: React.ReactNode }[] }[]
 }) {
   const location = useLocation()
+  const pending = useUpgradeStats().data?.PENDING
 
   return (
     <>
@@ -40,6 +42,8 @@ export function NavMain({
                 >
                   {item.icon}
                   <span>{item.title}</span>
+                  {item.url === "/admin/plan-requests" && !!pending &&
+                    <span className="ml-auto rounded-full bg-amber-200 px-2 text-xs font-semibold text-amber-950">{pending}</span>}
                 </SidebarMenuButton>
               </SidebarMenuItem>
             )

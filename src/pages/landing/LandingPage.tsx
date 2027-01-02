@@ -33,6 +33,7 @@ const useCases = [
 const faqs = [
   ["Mora có miễn phí không?", "Có. Bạn có thể đăng ký gói Free và bắt đầu với tài liệu của mình. Hạn mức từng gói được hiển thị ở phía trên."],
   ["Mỗi không gian có thể chứa bao nhiêu tài liệu?", "Hạn mức dùng chung theo gói của chủ không gian. Free cho phép 10 PDF, Pro 15 PDF và Team 20 PDF mỗi không gian."],
+  ["Làm thế nào để nâng gói?", "Trong Gói sử dụng, chọn gói và gửi yêu cầu. Bạn vẫn dùng gói hiện tại cho đến khi quản trị viên phê duyệt. Chu kỳ mới bắt đầu vào ngày duyệt."],
   ["Điều gì xảy ra với tài liệu khi tôi hạ gói?", "Tài liệu hiện có được giữ nguyên. Nếu không gian đã đầy hoặc vượt hạn mức mới, bạn cần xóa bớt tài liệu hoặc nâng gói trước khi tải thêm."],
   ["Tôi có thể tải tài liệu nào lên?", "Mora hỗ trợ tệp PDF tối đa 15 MB mỗi tệp. Sau khi tải lên, bạn có thể xem trạng thái xử lý bên cạnh tên tài liệu."],
   ["Tôi có thể học một mình hoặc cùng bạn bè không?", "Bạn có thể tạo không gian riêng để tự học hoặc mời bạn bè vào cùng đọc tài liệu, trao đổi và ghi chú."],

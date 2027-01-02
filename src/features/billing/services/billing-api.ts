@@ -4,6 +4,7 @@ import type { ApiResponse } from '@/features/chat/types';
 export type PlanTier = 'FREE' | 'PRO' | 'TEAM';
 export interface Plan { maxDocumentsPerSpace: number; maxDocumentSizeBytes: number; code: PlanTier; name: string; maxOwnedSpaces: number; tokenLimit: number; }
 export interface Entitlement {
+  pendingUpgrade?: import('./upgrades').Upgrade;
   maxDocumentsPerSpace: number | null;
   maxDocumentSizeBytes: number;
   unlimited: boolean;

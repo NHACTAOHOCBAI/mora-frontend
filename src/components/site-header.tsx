@@ -1,3 +1,4 @@
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import {
@@ -29,6 +30,10 @@ export function SiteHeader() {
             <BreadcrumbItem>
               <BreadcrumbLink href="/admin">Admin</BreadcrumbLink>
             </BreadcrumbItem>
+            {location.pathname === "/admin/plan-requests" && <>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem><BreadcrumbPage>Yêu cầu nâng gói</BreadcrumbPage></BreadcrumbItem>
+            </>}
             {isAdminUsersPage && (
               <>
                 <BreadcrumbSeparator className="max-sm:hidden" />
@@ -41,6 +46,7 @@ export function SiteHeader() {
         </Breadcrumb>
       </div>
       <div className="flex items-center gap-3 max-md:[&_button]:size-11">
+        <NotificationBell />
         <ThemeToggle />
       </div>
     </header>

@@ -17,6 +17,7 @@ const DashboardPage = lazy(() => import('@/pages/user/DashboardPage').then(m => 
 const SpaceDetailPage = lazy(() => import('@/pages/user/space-detail/SpaceDetailPage').then(m => ({ default: m.SpaceDetailPage })));
 const SpaceNotesPage = lazy(() => import('@/features/notes/SpaceNotesPage'));
 const SpaceSettingsPage = lazy(() => import('@/pages/user/SpaceSettingsPage').then(m => ({ default: m.SpaceSettingsPage })));
+const PlanRequestsPage = lazy(() => import('@/pages/admin/PlanRequestsPage'));
 const AdminUsersPage = lazy(() => import('@/pages/admin/AdminUsersPage').then(m => ({ default: m.AdminUsersPage })));
 const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage').then(m => ({ default: m.AdminDashboardPage })));
 const AdminSpacesPage = lazy(() => import('@/pages/admin/AdminSpacesPage').then(m => ({ default: m.AdminSpacesPage })));
@@ -162,6 +163,7 @@ const router = createBrowserRouter([{
               </Suspense>
             ),
           },
+          { path: '/admin/plan-requests', element: <Suspense fallback={<LoadingFallback />}><PlanRequestsPage /></Suspense> },
           { path: '/admin/users/:id', element: <Suspense fallback={<LoadingFallback />}><AdminUserDetailPage /></Suspense> },
           { path: '/admin/spaces', element: <Suspense fallback={<LoadingFallback />}><AdminSpacesPage /></Suspense> },
           { path: '/admin/spaces/:id', element: <Suspense fallback={<LoadingFallback />}><AdminSpaceDetailPage /></Suspense> },

@@ -33,7 +33,11 @@ export function useNotificationSocket() {
         if (!active) return;
         ws.subscribe("/user/queue/notifications", frame => {
           const { event } = JSON.parse(frame.body);
-          refresh(event === "NOTIFICATION_CREATED" || event === "NOTIFICATION_UPDATED");
+          if (event === "PLAN_UPDATED") {
+            for (const key of ["admin-upgrades", "billing-entitlement", "upgrade-history", "space", "currentUser"])
+              void cache.invalidateQueries({ queryKey: [key] });
+          }
+          refresh(event === "PLAN_UPDATED" || event === "NOTIFICATION_CREATED" || event === "NOTIFICATION_UPDATED");
         });
         refresh();
       },

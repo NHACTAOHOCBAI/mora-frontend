@@ -10,6 +10,7 @@ const returnPaths = new Set([
   "/admin",
   "/admin/user",
   "/admin/users",
+  "/admin/plan-requests",
   "/admin/spaces",
   "/admin/documents",
   "/admin/settings",

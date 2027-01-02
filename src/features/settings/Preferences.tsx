@@ -164,6 +164,7 @@ export function Billing() {
             <p className="text-muted-foreground">
               Chu kỳ {date(data.periodStartedAt)} – {date(data.periodEndsAt)}
             </p>
+            {data.pendingUpgrade && <p className="text-amber-700 dark:text-amber-300">Chờ duyệt nâng lên {planName[data.pendingUpgrade.requestedPlan]}.</p>}
             {data.scheduledPlan && <p>Chuyển sang {planName[data.scheduledPlan]} vào chu kỳ sau.</p>}
           </div>
           {data.downgradeBlocked && <p>Đã hủy lịch hạ gói vì số Space vượt giới hạn của gói mới.</p>}

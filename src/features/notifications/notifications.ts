@@ -2,6 +2,9 @@ import { apiClient } from "@/services/api-client";
 import { UserPlus, Users, UserMinus, FileCheck2, FileX2, Layers, ClipboardList, Gauge, TriangleAlert } from "lucide-react";
 
 export const icons = {
+  PLAN_REQUESTED: [ClipboardList, "text-amber-600"],
+  PLAN_APPROVED: [FileCheck2, "text-emerald-600"],
+  PLAN_REJECTED: [FileX2, "text-destructive"],
   ADMIN_SPACE_NOTICE: [Users, "text-muted-foreground"],
   ADMIN_DOCUMENT_NOTICE: [FileCheck2, "text-muted-foreground"],
   SPACE_INVITATION: [UserPlus, "text-muted-foreground"],
@@ -18,7 +21,7 @@ export const icons = {
 
 export const categories = {
   ALL: "Tất cả thông báo", SPACE: "Không gian học tập", DOCUMENT: "Tài liệu",
-  STUDY: "Bộ ôn tập", QUOTA: "Hạn mức AI",
+  STUDY: "Bộ ôn tập", QUOTA: "Gói và hạn mức AI",
 };
 
 export interface Notice {
@@ -51,6 +54,9 @@ export async function changeNotice({ action, id }: { action: Change; id?: number
 export function destination(n: Notice) {
   const base = "/space/" + n.spaceId;
   switch (n.type) {
+    case "PLAN_REQUESTED": return "/admin/plan-requests?id=" + n.targetId;
+    case "PLAN_APPROVED":
+    case "PLAN_REJECTED": return "/plans";
     case "SPACE_INVITATION":
       if (n.invitationStatus === "ACCEPTED" && n.spaceId) return base;
       return n.invitationStatus === "PENDING" ? "/app?invitationId=" + n.targetId : "/app";

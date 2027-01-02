@@ -11,13 +11,14 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import { LayoutDashboardIcon, UsersIcon, FolderIcon, FileTextIcon, House, Settings } from "lucide-react"
+import { ClipboardCheck, LayoutDashboardIcon, UsersIcon, FolderIcon, FileTextIcon, House, Settings } from "lucide-react"
 
 const data = {
   navGroups: [
     { label: "Hệ thống", items: [{ title: "Tổng quan", url: "/admin", icon: <LayoutDashboardIcon /> }] },
     { label: "Quản lý", items: [
       { title: "Quản lý thành viên", url: "/admin/users", icon: <UsersIcon /> },
+      { title: "Yêu cầu nâng gói", url: "/admin/plan-requests", icon: <ClipboardCheck /> },
       { title: "Không gian", url: "/admin/spaces", icon: <FolderIcon /> },
       { title: "Tài liệu & xử lý", url: "/admin/documents", icon: <FileTextIcon /> },
       { title: "Cài đặt AI", url: "/admin/settings", icon: <Settings /> },

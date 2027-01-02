@@ -144,3 +144,11 @@ Mỗi PDF tối đa 15 MB (15.728.640 byte). Hạn mức dùng chung theo gói c
 Mọi trạng thái đều chiếm chỗ, kể cả tệp lỗi. Thử lại không chiếm thêm chỗ. Khi hạ gói, hệ thống giữ tài liệu cũ và chỉ cho tải thêm khi số tệp thấp hơn hạn mức.
 
 Triển khai backend trước frontend. Sidebar lấy hạn mức từ Space, cảnh báo từ 80% và khóa tải mới khi đầy. Danh sách tự cập nhật sau thao tác, mỗi 3 giây trong lúc xử lý và mỗi 30 giây khi đang mở Space ở trạng thái chờ.
+
+## Phê duyệt nâng gói
+
+Mỗi tài khoản có tối đa một yêu cầu đang chờ. Quyền lợi hiện tại được giữ nguyên đến khi Admin duyệt. Chu kỳ mới bắt đầu lúc duyệt. Chưa tích hợp thanh toán.
+
+- Người dùng mở /plans để gửi, hủy hoặc xem 10 yêu cầu gần nhất. Phải hủy lịch hạ gói trước khi yêu cầu nâng. Hạ gói vẫn theo kỳ hiện tại.
+- Admin mở /admin/plan-requests để lọc, xem lịch sử và xử lý yêu cầu. Khi từ chối, nhập lý do cho người dùng. Admin có thể cập nhật gói trực tiếp từ Quản lý thành viên, thao tác thay đổi này hủy yêu cầu đang chờ.
+- Trang quản trị làm mới danh sách và số lượng mỗi 15 giây. Thông báo qua WebSocket dẫn đến chi tiết yêu cầu hoặc /plans.

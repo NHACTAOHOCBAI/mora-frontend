@@ -20,6 +20,7 @@ export function LandingPlans({ signedIn }: { signedIn: boolean }) {
     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Gói sử dụng</p>
     <h2 className="mt-4 max-w-2xl text-balance text-3xl font-semibold tracking-[-0.035em] sm:text-4xl">Chọn gói phù hợp với cách bạn học.</h2>
     <p className="mt-5 max-w-xl text-sm leading-6 text-muted-foreground">Các không gian bạn sở hữu dùng chung hạn mức AI mỗi tháng, bao gồm cả lượt dùng của thành viên trong nhóm.</p>
+    <p className="mt-3 text-sm text-muted-foreground">Gói Pro và Team có hiệu lực sau khi quản trị viên duyệt yêu cầu nâng gói.</p>
     {plans.isPending ? <p role="status" className="mt-6">Đang tải các gói…</p> : plans.isError ? (
       <div className="mt-6 flex flex-wrap items-center gap-3">Chưa tải được các gói.
         <Button variant="outline" onClick={() => void plans.refetch()}>Thử lại</Button>

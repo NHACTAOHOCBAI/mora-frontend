@@ -6,7 +6,7 @@ test('accepts supported internal destinations including query and hash', () => {
   for (const path of [
     '/', '/app', '/profile', '/library/', '/notifications?filter=unread#inbox', '/plans',
     '/join/ABC123', '/join/abc-123?source=email#invite', '/space/8', '/space/8/settings?section=members', '/space/8/notes', '/space/8/notes/3?source=share',
-    '/admin', '/admin/user', '/admin/users', '/admin/users/42', '/admin/spaces', '/admin/spaces/42',
+    '/admin', '/admin/user', '/admin/users', '/admin/users/42', '/admin/plan-requests?id=42', '/admin/spaces', '/admin/spaces/42',
     '/admin/documents', '/admin/documents/42?tab=details#status', '/admin/settings', '/Admin/Documents/42/',
   ]) {
     assert.equal(safeReturnTo(path), path);
