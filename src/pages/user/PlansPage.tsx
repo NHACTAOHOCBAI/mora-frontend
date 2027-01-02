@@ -2,7 +2,7 @@ import { planName } from '@/features/billing/pdf-limits';
 import { dateTime, labels, upgrades } from '@/features/billing/services/upgrades';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { ChevronRight, Loader2 } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -159,7 +159,12 @@ export function PlansPage() {
         <div className="divide-y rounded-xl border bg-card px-4">
           {history.data.items.map(item => <div key={item.id} className="space-y-1 py-3 text-sm">
             <div className="flex flex-wrap justify-between gap-2">
-              <strong>{planName[item.currentPlan]} → {planName[item.requestedPlan]}</strong>
+              <strong className="inline-flex items-center gap-1.5">
+                {planName[item.currentPlan]}
+                <ChevronRight aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                <span className="sr-only">lên</span>
+                {planName[item.requestedPlan]}
+              </strong>
               <span>{labels[item.status]}</span>
             </div>
             <p className="text-xs text-muted-foreground">{dateTime(item.createdAt)}</p>
