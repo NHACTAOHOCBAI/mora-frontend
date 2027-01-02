@@ -60,7 +60,12 @@ export function Profile({ user }: { user: UserResponse }) {
   return (
     <>
       <Unsaved dirty={isDirty || !!choice} />
-      <Panel title="Thông tin hiển thị">
+      <Panel
+        title="Hồ sơ cá nhân"
+        description="Cập nhật ảnh đại diện, tên hiển thị và thông tin tài khoản của bạn."
+      >
+        <div className="space-y-4">
+          <h3 className="type-body font-semibold">Thông tin hiển thị</h3>
         <div className="flex items-start gap-3 sm:items-center sm:gap-4">
           <Avatar className="size-14 sm:size-16">
             <AvatarImage alt="Ảnh đại diện" src={user.avatarUrl ?? undefined} />
@@ -118,8 +123,9 @@ export function Profile({ user }: { user: UserResponse }) {
             </div>
           )}
         </form>
-      </Panel>
-      <Panel title="Thông tin tài khoản">
+        </div>
+        <div className="space-y-4 border-t pt-4">
+          <h3 className="type-body font-semibold">Thông tin tài khoản</h3>
         <dl className="space-y-3">
           <div className="grid gap-1 sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-baseline sm:gap-4">
             <dt className="text-muted-foreground">Email</dt>
@@ -130,6 +136,7 @@ export function Profile({ user }: { user: UserResponse }) {
             <dd>{date(user.createdAt)}</dd>
           </div>
         </dl>
+        </div>
       </Panel>
       <Dialog
         open={!!choice}

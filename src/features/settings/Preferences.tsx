@@ -66,7 +66,10 @@ export function Appearance() {
   const { theme, setTheme, busy } = useTheme();
   const { query } = usePreferences();
   return (
-    <Panel title="Chế độ màu">
+    <Panel
+      title="Chế độ màu"
+      description="Chọn giao diện sáng, tối hoặc theo thiết lập của thiết bị."
+    >
       {query.isError ? (
         <Retry retry={query.refetch} />
       ) : (
@@ -149,9 +152,19 @@ function Meter({ title, used, total }: { title: string; used: number; total: num
 
 export function Billing() {
   const { data, isPending, refetch } = useEntitlement();
-  if (data?.unlimited) return <Panel title="Quản trị viên">Không giới hạn Space và lượt sử dụng AI.</Panel>;
+  if (data?.unlimited) return (
+    <Panel
+      title="Quản trị viên"
+      description="Tài khoản quản trị không giới hạn Space và lượt sử dụng AI."
+    >
+      Không giới hạn Space và lượt sử dụng AI.
+    </Panel>
+  );
   return (
-    <Panel title={data?.planName ?? "Gói sử dụng"}>
+    <Panel
+      title={data?.planName ?? "Gói sử dụng"}
+      description="Theo dõi chu kỳ, hạn mức và trạng thái gói sử dụng của bạn."
+    >
       {!data ? (
         isPending ? (
           "Đang tải…"

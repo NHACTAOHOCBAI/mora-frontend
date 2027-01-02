@@ -100,10 +100,16 @@ export function Security({ user }: { user: UserResponse }) {
   return (
     <>
       <Unsaved dirty={isDirty} />
-      <Panel title="Phương thức đăng nhập">
-        <p>{user.authProvider === "GOOGLE" ? "Google" : "Email và mật khẩu"}</p>
-      </Panel>
-      <Panel title="Xác thực email">
+      <Panel
+        title="Bảo mật tài khoản"
+        description="Quản lý phương thức đăng nhập, xác minh email và mật khẩu của bạn."
+      >
+        <div className="space-y-3">
+          <h3 className="type-body font-semibold">Phương thức đăng nhập</h3>
+          <p>{user.authProvider === "GOOGLE" ? "Google" : "Email và mật khẩu"}</p>
+        </div>
+        <div className="space-y-3 border-t pt-4">
+          <h3 className="type-body font-semibold">Xác thực email</h3>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className="min-w-0">{user.email}</span>
           <Badge variant="secondary">
@@ -131,11 +137,12 @@ export function Security({ user }: { user: UserResponse }) {
             </Button>
           </>
         )}
-      </Panel>
-      {user.authProvider !== "GOOGLE" && <Panel
-        title="Đổi mật khẩu"
-        description="Dùng ít nhất 6 ký tự. Sau khi đổi, bạn sẽ đăng xuất khỏi tất cả thiết bị."
-      >
+        </div>
+      {user.authProvider !== "GOOGLE" && <div className="space-y-4 border-t pt-4">
+        <div className="space-y-1">
+          <h3 className="type-body font-semibold">Đổi mật khẩu</h3>
+          <p className="text-muted-foreground">Dùng ít nhất 6 ký tự. Sau khi đổi, bạn sẽ đăng xuất khỏi tất cả thiết bị.</p>
+        </div>
         <form
           className="space-y-4"
           onSubmit={handleSubmit(({ oldPassword, newPassword }) =>
@@ -180,7 +187,8 @@ export function Security({ user }: { user: UserResponse }) {
             </Button>
           </div>
         </form>
-      </Panel>}
+      </div>}
+      </Panel>
     </>
   );
 }

@@ -31,7 +31,10 @@ export function Devices() {
     },
   });
   return (
-    <Panel title="Thiết bị đăng nhập">
+    <Panel
+      title="Thiết bị đăng nhập"
+      description="Xem các thiết bị đang đăng nhập và kết thúc những phiên bạn không còn sử dụng."
+    >
       {list.isPending ? (
         "Đang tải…"
       ) : !list.data ? (
