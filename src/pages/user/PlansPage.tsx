@@ -26,10 +26,11 @@ export function PlansPage() {
       await client.cancelQueries({ queryKey: ['billing-entitlement'] });
       client.setQueryData(['billing-entitlement'], updated);
       void client.invalidateQueries({ queryKey: ['currentUser'] });
+      for (const key of ['space', 'spaces', 'dashboard']) void client.invalidateQueries({ queryKey: [key] });
       setSelected(null);
       if (!target) toast.success('Đã hủy lịch hạ gói.');
       else if (updated.scheduledPlan) toast.success('Đã đặt lịch chuyển gói vào kỳ tiếp theo.');
-      else toast.success(`Đã kích hoạt gói ${updated.planName}. Bạn có ${updated.maxOwnedSpaces} Space và ${updated.tokenLimit.toLocaleString('vi-VN')} token AI mỗi tháng.`);
+      else toast.success(`Đã kích hoạt gói ${updated.planName}. Bạn có ${updated.maxOwnedSpaces} Space, ${updated.maxDocumentsPerSpace} PDF/Space và ${updated.tokenLimit.toLocaleString('vi-VN')} token AI mỗi tháng.`);
     },
     onError: error => toast.error(getErrorMessage(error)),
   });
@@ -66,6 +67,7 @@ export function PlansPage() {
           <UsageMeter label="Token AI" used={data.tokensUsed} limit={data.tokenLimit} suffix=" token" />
           <UsageMeter label="Space sở hữu" used={data.ownedSpaces} limit={data.maxOwnedSpaces} suffix=" Space" />
         </div>
+        <p className="text-sm text-muted-foreground">{data.maxDocumentsPerSpace} PDF mỗi Space · {data.maxDocumentSizeBytes / 1048576} MB/tệp</p>
         {data.tokensUsed >= data.tokenLimit * 0.8 && (
           <p className="text-sm font-medium" role="status">
             {data.tokensRemaining ? 'Hạn mức AI sắp hết.' : 'Bạn đã hết hạn mức AI.'}
@@ -102,10 +104,11 @@ export function PlansPage() {
                 <div className="space-y-1 text-sm">
                   <p><strong>{plan.tokenLimit.toLocaleString('vi-VN')}</strong> token AI mỗi tháng</p>
                   <p>Sở hữu tối đa {plan.maxOwnedSpaces} Space</p>
+                  <p>{plan.maxDocumentsPerSpace} PDF mỗi Space · {plan.maxDocumentSizeBytes / 1048576} MB/tệp</p>
                 </div>
                 <Button className="w-full" variant={upgrade ? 'default' : 'outline'}
                   disabled={active || pending || change.isPending}
-                  onClick={() => upgrade ? change.mutate(plan.code) : setSelected(plan)}>
+                  onClick={() => setSelected(plan)}>
                   {change.isPending && change.variables === plan.code ? 'Đang cập nhật…' : label}
                 </Button>
               </article>
@@ -118,13 +121,16 @@ export function PlansPage() {
           <DialogHeader>
             <DialogTitle>Chuyển sang gói {selected?.name}?</DialogTitle>
             <DialogDescription>
+              {selected && selected.tokenLimit > data.tokenLimit ? "Gói mới có hiệu lực ngay." : <>
               Từ ngày {renewal}, bạn có thể sở hữu tối đa {selected?.maxOwnedSpaces} Space và dùng {selected?.tokenLimit.toLocaleString('vi-VN')} token AI mỗi tháng.
-              Nếu số Space vượt giới hạn vào ngày chuyển, bạn sẽ giữ gói hiện tại.
+              Nếu số Space vượt giới hạn vào ngày chuyển, bạn sẽ giữ gói hiện tại. Tài liệu cũ vẫn được giữ. Nếu Space đầy hoặc vượt hạn mức mới, bạn cần xóa bớt tài liệu trước khi tải thêm.
+              </>}{" "}
+              {selected && `Gói ${selected.name} cho phép ${selected.maxOwnedSpaces} Space, ${selected.maxDocumentsPerSpace} PDF mỗi Space và ${selected.maxDocumentSizeBytes / 1048576} MB/tệp.`}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setSelected(null)}>Quay lại</Button>
-            <Button disabled={change.isPending} onClick={() => selected && change.mutate(selected.code)}>Xác nhận hạ gói</Button>
+            <Button disabled={change.isPending} onClick={() => selected && change.mutate(selected.code)}>Xác nhận chuyển gói</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

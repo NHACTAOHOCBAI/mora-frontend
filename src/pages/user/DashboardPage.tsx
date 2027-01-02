@@ -1,3 +1,4 @@
+import { pdfCount } from '@/features/billing/pdf-limits';
 import { ErrorView } from "@/components/shared/ErrorView";
 import { ArrowUpDown, LibraryBig, WifiOff, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -155,7 +156,7 @@ export function DashboardPage() {
                     </div>
                     {(typeof space.documentCount === "number" || typeof space.memberCount === "number") && (
                       <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-                        {typeof space.documentCount === "number" && <span className="inline-flex items-center gap-1.5"><FileText className="size-4" />{space.documentCount} tài liệu</span>}
+                        {typeof space.documentCount === "number" && <span className="inline-flex items-center gap-1.5"><FileText className="size-4" />{pdfCount(space)} tài liệu</span>}
                         {typeof space.memberCount === "number" && <span className="inline-flex items-center gap-1.5"><Users className="size-4" />{space.memberCount} thành viên</span>}
                       </div>
                     )}
@@ -345,7 +346,7 @@ export function DashboardPage() {
                         {typeof space.documentCount === "number" && (
                           <span className="inline-flex items-center gap-1.5">
                             <FileText className="size-3.5" />
-                            {space.documentCount} tài liệu
+                            {pdfCount(space)} tài liệu
                           </span>
                         )}
                         {typeof space.memberCount === "number" && (

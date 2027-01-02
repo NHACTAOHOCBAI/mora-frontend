@@ -2,8 +2,10 @@ import { apiClient } from '@/services/api-client';
 import type { ApiResponse } from '@/features/chat/types';
 
 export type PlanTier = 'FREE' | 'PRO' | 'TEAM';
-export interface Plan { code: PlanTier; name: string; maxOwnedSpaces: number; tokenLimit: number; }
+export interface Plan { maxDocumentsPerSpace: number; maxDocumentSizeBytes: number; code: PlanTier; name: string; maxOwnedSpaces: number; tokenLimit: number; }
 export interface Entitlement {
+  maxDocumentsPerSpace: number | null;
+  maxDocumentSizeBytes: number;
   unlimited: boolean;
   downgradeBlocked: boolean;
   maxOwnedSpaces: number;

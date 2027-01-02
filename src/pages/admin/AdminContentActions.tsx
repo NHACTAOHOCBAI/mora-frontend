@@ -1,3 +1,4 @@
+import { pdfCount } from '@/features/billing/pdf-limits';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -49,7 +50,7 @@ export function AdminContentActions({ item }: { item: Content }) {
     <Dialog open={trashOpen} onOpenChange={value => { if (!value && !busy) setTrashOpen(false); }}>
       <DialogContent><DialogHeader>
         <DialogTitle>Chuyển vào thùng rác?</DialogTitle>
-        <DialogDescription>{item.name}{isSpace && ` · ${item.memberCount} thành viên · ${item.documentCount} tài liệu`}</DialogDescription>
+        <DialogDescription>{item.name}{isSpace && ` · ${item.memberCount} thành viên · ${pdfCount(item)} tài liệu`}</DialogDescription>
       </DialogHeader>
       <p className="text-sm text-muted-foreground">{isSpace ? 'Chủ sở hữu và các thành viên' : item.uploadedById ? item.uploadedByName : 'Chủ sở hữu không gian'} sẽ nhận thông báo kèm lý do khóa.</p>
       <label className="grid gap-2 text-sm">Lý do khóa

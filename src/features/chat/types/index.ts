@@ -64,6 +64,8 @@ export interface SpaceInvitationResponse {
 }
 
 export interface SpaceJoinPreviewResponse {
+  maxDocumentsPerSpace?: number | null;
+  maxDocumentSizeBytes?: number;
   spaceId: number;
   spaceName: string;
   spaceDescription?: string;
@@ -76,6 +78,8 @@ export interface SpaceJoinPreviewResponse {
 }
 
 export interface SpaceResponse {
+  maxDocumentsPerSpace?: number | null;
+  maxDocumentSizeBytes?: number;
   id: number;
   name: string;
   description: string;
@@ -108,6 +112,8 @@ export interface SpaceMemberInvitationResponse {
 }
 
 export interface SpaceDetailResponse {
+  maxDocumentsPerSpace?: number | null;
+  maxDocumentSizeBytes?: number;
   id: number;
   name: string;
   description: string;

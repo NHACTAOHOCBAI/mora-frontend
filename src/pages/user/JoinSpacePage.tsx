@@ -1,3 +1,4 @@
+import { pdfCount } from '@/features/billing/pdf-limits';
 import { ErrorView } from "@/components/shared/ErrorView";
 import { useParams, useNavigate, Link, useLocation } from "react-router-dom";
 import { Users, FileText, UserPlus, ArrowRight, AlertCircle, Loader2, CheckCircle2 } from "lucide-react";
@@ -64,7 +65,7 @@ export const JoinSpacePage = () => {
               {preview.spaceDescription && <p className="wrap-anywhere type-body-relaxed text-muted-foreground">{preview.spaceDescription}</p>}
               <div className="flex flex-wrap gap-4 type-meta text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5"><Users className="size-3.5" />{preview.memberCount} thành viên</span>
-                <span className="inline-flex items-center gap-1.5"><FileText className="size-3.5" />{preview.documentCount} tài liệu</span>
+                <span className="inline-flex items-center gap-1.5"><FileText className="size-3.5" />{pdfCount(preview)} tài liệu</span>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs">
                 <span className="min-w-0 wrap-anywhere text-muted-foreground">Người mời: {preview.inviterName || "Chủ nhóm"}</span>

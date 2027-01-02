@@ -136,3 +136,11 @@ Dockerfile phục vụ bản build bằng Nginx. Khi dùng Google Sign-In, truy�
 - Cài và chạy AI Service tại [`../mora-ai/README.md`](../mora-ai/README.md).
 - Chạy toàn bộ stack qua Docker Compose tại [`../deploy/README.md`](../deploy/README.md).
 - Không đặt API key, mật khẩu cơ sở dữ liệu hay secret trong frontend.
+
+## Hạn mức PDF trong Space
+
+Mỗi PDF tối đa 15 MB (15.728.640 byte). Hạn mức dùng chung theo gói của chủ Space, gồm Free 10, Pro 15 và Team 20 PDF. Space do quản trị viên sở hữu được miễn giới hạn số tệp. Không đặt hạn mức số trang.
+
+Mọi trạng thái đều chiếm chỗ, kể cả tệp lỗi. Thử lại không chiếm thêm chỗ. Khi hạ gói, hệ thống giữ tài liệu cũ và chỉ cho tải thêm khi số tệp thấp hơn hạn mức.
+
+Triển khai backend trước frontend. Sidebar lấy hạn mức từ Space, cảnh báo từ 80% và khóa tải mới khi đầy. Danh sách tự cập nhật sau thao tác, mỗi 3 giây trong lúc xử lý và mỗi 30 giây khi đang mở Space ở trạng thái chờ.

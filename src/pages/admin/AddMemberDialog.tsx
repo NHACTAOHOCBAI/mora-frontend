@@ -53,7 +53,7 @@ export function AddMemberDialog() {
         <DialogHeader>
           <DialogTitle>Thêm thành viên</DialogTitle>
           <DialogDescription>
-            Tài khoản mới dùng gói Miễn phí. Thành viên sẽ xác nhận điều khoản khi đăng nhập lần đầu.
+            Tài khoản mới dùng gói Free. Thành viên sẽ xác nhận điều khoản khi đăng nhập lần đầu.
           </DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={submit}>

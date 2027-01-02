@@ -6,8 +6,9 @@ export const useUploadDocument = () => {
   return useMutation({
     mutationFn: ({ spaceId, file }: { spaceId: number; file: File }) =>
       uploadDocument(spaceId, file),
-    onSuccess: (_, variables) => {
+    onSettled: (_, __, variables) => {
       queryClient.invalidateQueries({ queryKey: ['space', variables.spaceId] });
+      queryClient.invalidateQueries({ queryKey: ['spaces'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['library'] });
     },
@@ -28,6 +29,7 @@ export const useDeleteDocument = () => {
     mutationFn: ({ id }: { id: number; spaceId: number }) => deleteDocument(id),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['space', variables.spaceId] });
+      queryClient.invalidateQueries({ queryKey: ['spaces'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['library'] });
     },

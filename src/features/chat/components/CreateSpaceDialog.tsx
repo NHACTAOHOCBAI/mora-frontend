@@ -117,6 +117,9 @@ export function CreateSpaceDialog({
           </DialogDescription>
         </DialogHeader>
         {atSpaceLimit ? <div className="space-y-4"><div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm"><p className="font-semibold">Bạn đã dùng hết số Space của gói {entitlement.data?.planName}.</p><p className="mt-1 text-muted-foreground">{entitlement.data?.plan === "TEAM" ? "Bạn đã đạt giới hạn của gói cao nhất." : "Nâng gói để tạo thêm không gian học tập."}</p></div><DialogFooter><Button type="button" variant="outline" onClick={() => changeOpen(false)}>Đóng</Button>{entitlement.data?.plan !== "TEAM" && <Button nativeButton={false} role="link" render={<Link to="/plans" onClick={() => changeOpen(false)} />}><Sparkles className="size-4" />Xem gói</Button>}</DialogFooter></div> : <form onSubmit={submit} className="space-y-4" noValidate>
+          {entitlement.data && <p className="text-sm text-muted-foreground">
+            {entitlement.data.unlimited ? "Không giới hạn số PDF" : `Tối đa ${entitlement.data.maxDocumentsPerSpace} PDF trong Space này`} · {entitlement.data.maxDocumentSizeBytes / 1048576} MB/tệp
+          </p>}
           <div className="space-y-2">
             <label htmlFor="space-name" className="text-sm font-medium">
               Tên không gian

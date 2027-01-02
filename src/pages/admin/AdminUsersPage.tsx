@@ -10,7 +10,8 @@ import { getErrorMessage } from '@/lib/api-error';
 import CrudTable from '@/components/crud_table/crud-table';
 import { userColumns } from './user-columns';
 import type { UserResponse, Role } from '@/features/auth/types';
-import { useQueryClient } from '@tanstack/react-query';
+import { billingApi } from '@/features/billing/services/billing-api';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@tanstack/react-query';
 import type { PlanTier } from '@/features/billing/services/billing-api';
 import {
@@ -29,12 +30,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-const planLabels = {
-  "FREE": "Miễn phí · 2 Space · 300 nghìn token",
-  "PRO": "Pro · 10 Space · 3 triệu token",
-  "TEAM": "Team · 25 Space · 12 triệu token"
-};
-
 const roleLabels = {
   "ROLE_USER": "Thành viên",
   "ROLE_ADMIN": "Quản trị viên"
@@ -43,6 +38,10 @@ const roleLabels = {
 
 export const AdminUsersPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const plans = useQuery({ queryKey: ['billing-plans'], queryFn: billingApi.plans });
+  const planLabels = Object.fromEntries((plans.data ?? []).map(p => [
+    p.code, `${p.name} · ${p.maxOwnedSpaces} Space · ${p.maxDocumentsPerSpace} PDF/Space · ${p.tokenLimit.toLocaleString('vi-VN')} token`,
+  ]));
   const { updateUser, updateStatus } = useAdminUsers();
   const [roleFilter, setRoleFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');

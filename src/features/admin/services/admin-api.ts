@@ -20,7 +20,7 @@ export interface PageResponse<T> {
 }
 
 export type DocumentStatus = 'UPLOADING' | 'PARSING' | 'INDEXING' | 'READY' | 'FAILED';
-export interface AdminSpaceSummary { id: number; name: string; ownerName: string; memberCount: number; documentCount: number; createdAt: string; lastActivityAt?: string; }
+export interface AdminSpaceSummary { maxDocumentsPerSpace?: number | null; maxDocumentSizeBytes?: number; id: number; name: string; ownerName: string; memberCount: number; documentCount: number; createdAt: string; lastActivityAt?: string; }
 export interface AdminDocumentSummary { id: number; name: string; status: DocumentStatus; spaceId: number; spaceName: string; uploadedById?: number; uploadedByName: string; fileSize?: number; contentType?: string; createdAt: string; updatedAt?: string; failureCode?: string; failureMessage?: string; failedAt?: string; }
 export interface AdminMemberSummary { userId: number; fullName: string; email: string; avatarUrl?: string; role: string; joinedAt: string; }
 export interface AdminSpaceDetail { space: AdminSpaceSummary; description?: string; members: AdminMemberSummary[]; documents: AdminDocumentSummary[]; }

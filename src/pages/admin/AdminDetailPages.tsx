@@ -1,3 +1,4 @@
+import { pdfCount, planName } from '@/features/billing/pdf-limits';
 import { Link, useParams } from 'react-router-dom';
 import type React from 'react';
 import { ArrowLeft, CalendarDays, FileText, FolderOpen, HardDrive, History, UserRound, Users } from 'lucide-react';
@@ -53,7 +54,7 @@ export function AdminSpaceDetailPage() {
     <AdminAiUsageSummary kind="spaces" id={space.id} />
     <Tabs defaultValue="overview">
       <TabsList variant="line" className="w-full min-w-0 max-w-full max-md:min-h-13 overflow-x-auto overflow-y-hidden justify-start gap-4 border-b px-0 pb-1"><TabsTrigger value="overview" className="flex-none px-2">Tổng quan</TabsTrigger><TabsTrigger value="members" className="flex-none px-2">Thành viên <span className="text-muted-foreground">({members.length})</span></TabsTrigger><TabsTrigger value="documents" className="flex-none px-2">Tài liệu <span className="text-muted-foreground">({documents.length})</span></TabsTrigger></TabsList>
-      <TabsContent value="overview" className="pt-5"><Card><CardHeader><CardTitle>Tổng quan Space</CardTitle><CardDescription>Thông tin cơ bản và tình trạng hiện tại của không gian học tập.</CardDescription></CardHeader><CardContent className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4"><Meta label="Owner" value={space.ownerName} /><Meta label="Thành viên" value={`${space.memberCount} người`} /><Meta label="Tài liệu" value={`${space.documentCount} tài liệu`} /><Meta label="Hoạt động gần nhất" value={dateTime(space.lastActivityAt)} /></CardContent></Card></TabsContent>
+      <TabsContent value="overview" className="pt-5"><Card><CardHeader><CardTitle>Tổng quan Space</CardTitle><CardDescription>Thông tin cơ bản và tình trạng hiện tại của không gian học tập.</CardDescription></CardHeader><CardContent className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4"><Meta label="Owner" value={space.ownerName} /><Meta label="Thành viên" value={`${space.memberCount} người`} /><Meta label="Tài liệu" value={`${pdfCount(space)} tài liệu`} /><Meta label="Hoạt động gần nhất" value={dateTime(space.lastActivityAt)} /></CardContent></Card></TabsContent>
       <TabsContent value="members" className="pt-5">{members.length ? <Card><CardHeader><CardTitle>Thành viên trong Space</CardTitle><CardDescription>Danh sách tài khoản và vai trò hiện tại.</CardDescription></CardHeader><CardContent className="space-y-2">{members.map((member) => <Link key={member.userId} to={`/admin/users/${member.userId}`} className="flex items-center gap-3 rounded-xl border p-4 transition-colors hover:bg-muted/60"><Avatar><AvatarImage src={member.avatarUrl} alt={member.fullName} /><AvatarFallback>{initials(member.fullName)}</AvatarFallback></Avatar><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{member.fullName}</span><span className="block truncate type-meta text-muted-foreground">{member.email} · Tham gia {dateTime(member.joinedAt)}</span></span><Badge variant={member.role === 'OWNER' ? 'secondary' : 'outline'}>{member.role}</Badge></Link>)}</CardContent></Card> : <EmptyPanel icon={Users} title="Chưa có thành viên" description="Không có thành viên nào được ghi nhận trong Space này." />}</TabsContent>
       <TabsContent value="documents" className="pt-5">{documents.length ? <Card><CardHeader><CardTitle>Học liệu trong Space</CardTitle><CardDescription>Xem tên, trạng thái và người tải tài liệu.</CardDescription></CardHeader><CardContent className="space-y-2">{documents.map((doc) => <Link key={doc.id} to={`/admin/documents/${doc.id}`} className="flex items-center gap-3 rounded-xl border p-4 transition-colors hover:bg-muted/60"><span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted"><FileText className="size-4" /></span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{doc.name}</span><span className="block truncate type-meta text-muted-foreground">{bytes(doc.fileSize)} · {doc.uploadedByName} · {dateTime(doc.createdAt)}</span></span><StatusBadge status={doc.status} /></Link>)}</CardContent></Card> : <EmptyPanel icon={FileText} title="Chưa có tài liệu" description="Space này chưa có học liệu để theo dõi trạng thái xử lý." />}</TabsContent>
     </Tabs>
@@ -90,7 +91,7 @@ function MemberSpaces({ title, spaces }: { title: string; spaces: AdminSpaceSumm
             <FolderOpen className="size-5 shrink-0 text-muted-foreground" />
             <span className="truncate font-medium" title={space.name}>{space.name}</span>
           </div>
-          <p className="mt-4 text-sm">{space.memberCount} thành viên · {space.documentCount} tài liệu</p>
+          <p className="mt-4 text-sm">{space.memberCount} thành viên · {pdfCount(space)} tài liệu</p>
           <p className="mt-1 type-meta text-muted-foreground">Hoạt động gần nhất · {dateTime(space.lastActivityAt)}</p>
         </Link>
       ))}
@@ -140,7 +141,7 @@ export function AdminUserDetailPage() {
       <div className="mt-6 grid grid-cols-2 gap-5 border-t pt-5 md:grid-cols-4">
         <Meta label="ID" value={`#${user.id}`} />
         <Meta label="Vai trò" value={admin ? 'Quản trị viên' : 'Thành viên'} />
-        <Meta label="Gói sử dụng" value={admin ? 'Không giới hạn' : user.planTier ?? '—'} />
+        <Meta label="Gói sử dụng" value={admin ? 'Không giới hạn' : planName[user.planTier ?? 'FREE']} />
         <Meta label="Ngày tham gia" value={new Date(user.createdAt).toLocaleDateString('vi-VN')} />
       </div>
     </header>

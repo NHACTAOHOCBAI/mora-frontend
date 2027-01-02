@@ -1,3 +1,4 @@
+import { planName } from '@/features/billing/pdf-limits';
 import { Link } from "react-router-dom";
 import { Switch } from "@base-ui/react/switch";
 import { Button } from "@/components/ui/button";
@@ -163,10 +164,11 @@ export function Billing() {
             <p className="text-muted-foreground">
               Chu kỳ {date(data.periodStartedAt)} – {date(data.periodEndsAt)}
             </p>
-            {data.scheduledPlan && <p>Chuyển sang {data.scheduledPlan} vào chu kỳ sau.</p>}
+            {data.scheduledPlan && <p>Chuyển sang {planName[data.scheduledPlan]} vào chu kỳ sau.</p>}
           </div>
           {data.downgradeBlocked && <p>Đã hủy lịch hạ gói vì số Space vượt giới hạn của gói mới.</p>}
           <Meter title="Token AI" used={data.tokensUsed} total={data.tokenLimit} />
+          <p>{data.maxDocumentsPerSpace} PDF mỗi Space · {data.maxDocumentSizeBytes / 1048576} MB/tệp</p>
           <Meter title="Space sở hữu" used={data.ownedSpaces} total={data.maxOwnedSpaces} />
           <Button nativeButton={false} role="link" render={<Link to="/plans" />}>Quản lý gói</Button>
         </>

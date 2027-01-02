@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { defaultPdfBytes, pdfUsage } from "@/features/billing/pdf-limits";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useIsDesktop } from "@/hooks/use-mobile";
 import React, { useRef, useEffect, useState } from "react";
@@ -62,17 +64,20 @@ export const SpaceSidebar: React.FC<SpaceSidebarProps> = ({
   const isOwner = space?.currentUserRole === "OWNER";
   const canUpload = !!space && (isAdmin || isOwner || space.currentUserRole === "EDITOR");
 
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.currentTarget.files?.[0];
-    event.currentTarget.value = "";
+  const count = space?.documents?.length ?? 0;
+  const limit = space?.maxDocumentsPerSpace;
+  const maxBytes = space?.maxDocumentSizeBytes ?? defaultPdfBytes;
+  const { full, warning, percent } = pdfUsage(count, limit);
+  const handleFileUpload = async (file?: File) => {
+    if (full) return;
     if (!file || !space || !canUpload || uploadInProgressRef.current) return;
 
     if (file.type !== "application/pdf" || !file.name.toLowerCase().endsWith(".pdf")) {
       toast.error("Chỉ hỗ trợ tải lên tệp PDF.");
       return;
     }
-    if (file.size === 0 || file.size > 15 * 1024 * 1024) {
-      toast.error(file.size === 0 ? "Tệp PDF trống. Hãy chọn tệp khác." : "Kích thước tài liệu không được vượt quá 15 MB.");
+    if (file.size === 0 || file.size > maxBytes) {
+      toast.error(file.size === 0 ? "Tệp PDF trống. Hãy chọn tệp khác." : `Kích thước tài liệu không được vượt quá ${maxBytes / 1048576} MB.`);
       return;
     }
 
@@ -116,23 +121,49 @@ export const SpaceSidebar: React.FC<SpaceSidebarProps> = ({
       <h2 className="text-sm font-medium">
         Tài liệu{" "}
         <span className="ml-2 text-muted-foreground">
-          {space?.documents?.length || 0}
+          {count}{limit != null && `/${limit}`}
         </span>
       </h2>
     </div>
-    <div className="px-3">
+    <div className="px-3 space-y-2" onDragOver={event => event.preventDefault()}
+      onDrop={event => {
+        event.preventDefault();
+        if (canUpload && !full) void handleFileUpload(event.dataTransfer.files[0]);
+      }}>
+      {limit != null && (
+        <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+          <div className={cn("h-full rounded-full bg-primary", warning && "bg-amber-500", full && "bg-destructive")}
+            style={{ width: `${percent}%` }} />
+        </div>
+      )}
+      {warning && limit != null && (
+        <div role="status" className="text-xs leading-relaxed text-muted-foreground">
+          {!full ? `Còn chỗ cho ${limit - count} PDF.` : <>
+            {count > limit ? "Đã vượt hạn mức PDF. Tài liệu cũ vẫn được giữ." : "Đã đạt hạn mức PDF."}{" "}
+            {isOwner && !isAdmin ? <>
+              Xóa bớt tài liệu để tải thêm.{" "}
+              {limit < 20 && <Link to="/plans" className="font-medium text-primary underline">Nâng cấp gói</Link>}
+            </> : "Liên hệ chủ Space để giải phóng chỗ."}
+          </>}
+        </div>
+      )}
       <input
         ref={fileInputRef}
         type="file"
         accept=".pdf"
         className="hidden"
-        onChange={handleFileUpload}
+        disabled={!canUpload || full || uploadMutation.isPending}
+        onChange={event => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = "";
+          void handleFileUpload(file);
+        }}
       />
       {canUpload && (
         <Button
           variant="outline"
           className="w-full bg-muted/50"
-          disabled={uploadMutation.isPending}
+          disabled={full || uploadMutation.isPending}
           onClick={() => fileInputRef.current?.click()}
         >
           {uploadMutation.isPending ? (
@@ -144,7 +175,7 @@ export const SpaceSidebar: React.FC<SpaceSidebarProps> = ({
         </Button>
       )}
       <p className="text-xs text-muted-foreground mt-2 px-1">
-        PDF · tối đa 15 MB
+        PDF · tối đa {maxBytes / 1048576} MB/tệp
       </p>
     </div>
     <div className="min-h-0 flex-1 overflow-y-auto p-3 mt-3 space-y-2">

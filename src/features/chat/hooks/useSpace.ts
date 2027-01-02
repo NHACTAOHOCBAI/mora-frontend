@@ -49,7 +49,7 @@ export const useSpaceDetail = (id: number, options?: Omit<UseQueryOptions<SpaceD
       const hasProcessing = query.state.data?.documents?.some(
         (doc) => doc.status === "UPLOADING" || doc.status === "PARSING" || doc.status === "INDEXING",
       );
-      return hasProcessing ? 3000 : false;
+      return hasProcessing ? 3000 : 30000;
     },
     ...options,
   });

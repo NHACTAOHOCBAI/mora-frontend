@@ -42,6 +42,7 @@ export function LandingPlans({ signedIn }: { signedIn: boolean }) {
                 <p className="text-3xl font-semibold tabular-nums tracking-[-0.035em] lg:text-4xl">{plan.tokenLimit.toLocaleString("vi-VN")}</p>
                 <p className="mt-1 text-sm text-muted-foreground">token AI mỗi tháng</p>
                 <p className="mt-6 flex items-center gap-2 text-sm"><Folder className="size-4 shrink-0" />{plan.maxOwnedSpaces} không gian học tập</p>
+                <p className="mt-2 text-sm">{plan.maxDocumentsPerSpace} PDF mỗi Space · {plan.maxDocumentSizeBytes / 1048576} MB/tệp</p>
               </div>
             </motion.article>
           );
