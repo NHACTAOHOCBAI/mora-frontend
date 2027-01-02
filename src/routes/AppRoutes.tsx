@@ -1,3 +1,4 @@
+import { SourceNoteWorkspace } from "@/features/notes/SourceNoteWorkspace";
 import React, { lazy, Suspense } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { ProtectedRoute, GuestRoute } from './RouteGuard';
@@ -126,12 +127,12 @@ const router = createBrowserRouter([{
               </Suspense>
             ),
           },
-          { path: '/space/:spaceId/notes/:noteId?', element: <Suspense fallback={<LoadingFallback />}><SpaceNotesPage /></Suspense> },
+          { path: '/space/:spaceId/notes/:noteId?', element: <Suspense fallback={<LoadingFallback />}><SourceNoteWorkspace><SpaceNotesPage /></SourceNoteWorkspace></Suspense> },
           {
             path: '/space/:spaceId/settings',
             element: (
               <Suspense fallback={<LoadingFallback />}>
-                <SpaceSettingsPage />
+                <SourceNoteWorkspace><SpaceSettingsPage /></SourceNoteWorkspace>
               </Suspense>
             ),
           },
@@ -139,7 +140,7 @@ const router = createBrowserRouter([{
             path: '/space/:spaceId',
             element: (
               <Suspense fallback={<LoadingFallback />}>
-                <SpaceDetailPage />
+                <SourceNoteWorkspace><SpaceDetailPage /></SourceNoteWorkspace>
               </Suspense>
             ),
           },

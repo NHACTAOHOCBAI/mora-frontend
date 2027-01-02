@@ -1,7 +1,18 @@
 import type { ApiResponse } from "@/features/chat/types";
 import { apiClient } from "@/services/api-client";
 
+export type NoteSourceRequest = { messageId: number } | { documentId: number; pageNumber: number };
+
+export interface NoteSource {
+  messageId: number | null;
+  documentId: number | null;
+  pageNumber: number | null;
+  label: string | null;
+  available: boolean;
+}
+
 export interface SpaceNote {
+  source: NoteSource | null;
   id: number;
   title: string;
   updatedAt: string;
@@ -15,6 +26,8 @@ interface NotesWorkspace {
 }
 
 export interface NoteChange {
+  revision: number;
+  title?: string;
   updateId: string;
   data: string;
 }
@@ -33,8 +46,8 @@ export const notesApi = {
     const response = await apiClient.get<ApiResponse<NotesWorkspace>>(path(spaceId), { signal });
     return response.data.result;
   },
-  async create(spaceId: number) {
-    const response = await apiClient.post<ApiResponse<SpaceNote>>(path(spaceId));
+  async open(spaceId: number, source: NoteSourceRequest, initialUpdate: NoteChange) {
+    const response = await apiClient.post<ApiResponse<SpaceNote>>(path(spaceId), { ...source, initialUpdate });
     return response.data.result;
   },
   async read(spaceId: number, noteId: number, after: number, signal: AbortSignal) {
@@ -43,14 +56,10 @@ export const notesApi = {
     });
     return response.data.result;
   },
-  async rename(spaceId: number, noteId: number, title: string) {
-    const response = await apiClient.patch<ApiResponse<SpaceNote>>(`${path(spaceId)}/${noteId}`, { title });
-    return response.data.result;
-  },
   async remove(spaceId: number, noteId: number) {
     await apiClient.delete(`${path(spaceId)}/${noteId}`);
   },
-  async append(spaceId: number, noteId: number, update: NoteChange, signal: AbortSignal) {
-    await apiClient.post(`${path(spaceId)}/${noteId}/updates`, update, { signal, timeout: 10000 });
+  async append(spaceId: number, noteId: number, update: NoteChange) {
+    await apiClient.post(`${path(spaceId)}/${noteId}/updates`, update, { timeout: 10000 });
   },
 };

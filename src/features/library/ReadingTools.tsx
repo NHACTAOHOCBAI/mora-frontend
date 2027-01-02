@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Bookmark, BookmarkPlus, Pencil, Star, Trash2 } from "lucide-react";
+import { BookmarkPlus, Pencil, Star, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { docPath, read, useBookmarkChange, useFavorite, type Mark } from "./library";
@@ -51,11 +50,10 @@ export function BookmarkActions({ mark, documentId, page }: { mark?: Mark; docum
   </>;
 }
 
-export function BookmarkPanel({ id, page, initialOpen, jump }: {
-  id: number; page: number; initialOpen?: boolean; jump: (page: number) => void;
+export function BookmarkPanel({ id, page, open, setOpen, jump }: {
+  id: number; page: number; open: boolean; setOpen: (open: boolean) => void; jump: (page: number) => void;
 }) {
   const mobile = useIsMobile();
-  const [open, setOpen] = useState(!!initialOpen);
   const uid = useAuth().user?.id;
   const marks = useQuery({
     queryKey: ["library", uid, "marks", id],
@@ -63,9 +61,6 @@ export function BookmarkPanel({ id, page, initialOpen, jump }: {
     enabled: !!uid, gcTime: 0, staleTime: 0, refetchOnWindowFocus: true,
   });
   const saved = marks.data?.some(m => m.pageNumber === page);
-  const trigger = <Button variant="ghost" size="icon" className="max-md:size-11" aria-label="Dấu trang" title="Dấu trang">
-    <Bookmark className={saved ? "fill-current" : ""} />
-  </Button>;
   const body = marks.isError ? <Button variant="outline" onClick={() => marks.refetch()}>Thử tải lại</Button>
     : marks.isPending ? <p className="type-meta">Đang tải…</p> : <>
       {!saved && <BookmarkActions documentId={id} page={page} />}
@@ -81,12 +76,12 @@ export function BookmarkPanel({ id, page, initialOpen, jump }: {
       </div>
     </>;
   return mobile ? <Sheet open={open} onOpenChange={setOpen}>
-    <SheetTrigger render={trigger} /><SheetContent side="bottom" className="rounded-t-2xl p-4">
+    <SheetContent side="bottom" className="rounded-t-2xl p-4">
       <SheetTitle>Dấu trang</SheetTitle>{body}
     </SheetContent>
-  </Sheet> : <Popover open={open} onOpenChange={setOpen}>
-    <PopoverTrigger render={trigger} /><PopoverContent side="bottom" align="end">
-      <h3 className="type-card-title mb-3">Dấu trang</h3>{body}
-    </PopoverContent>
-  </Popover>;
+  </Sheet> : <Dialog open={open} onOpenChange={setOpen}>
+    <DialogContent>
+      <DialogTitle>Dấu trang</DialogTitle>{body}
+    </DialogContent>
+  </Dialog>;
 }

@@ -5,7 +5,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { authApi } from "../services/auth-api";
 import { useNavigate } from "react-router-dom";
 import { getSession, subscribeSession, setSessionToken } from "../session";
-import { authPath, clearReturnTo, pendingReturnTo, rememberReturnTo } from "../utils/auth-redirect";
+import { authPath, clearReturnTo, rememberReturnTo } from "../utils/auth-redirect";
 
 export const useAuth = () => {
   const queryClient = useQueryClient();
@@ -29,7 +29,9 @@ export const useAuth = () => {
   });
   const registerMutation = useMutation({
     mutationFn: authApi.register,
-    onSuccess: () => navigate(authPath("/login", pendingReturnTo()), { replace: true }),
+    onSuccess: (_, { email }) => navigate("/verify-email", {
+      replace: true, state: { email, retryAt: Date.now() + 60000 },
+    }),
   });
   const legalAcceptanceMutation = useMutation({
     mutationFn: authApi.acceptLegalDocuments,

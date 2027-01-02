@@ -5,13 +5,13 @@ import React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { getErrorMessage } from "@/lib/api-error";
+import { AppApiError, getErrorMessage } from "@/lib/api-error";
 
 const loginSchema = z.object({
   email: z.string().min(1, "Email không được để trống").email("Email không hợp lệ"),
@@ -23,6 +23,7 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 export const LoginPage: React.FC = () => {
   const { authHref } = useAuthRedirect();
   const { login, isLoggingIn, loginWithGoogle, isLoggingInWithGoogle } = useAuth();
+  const navigate = useNavigate();
   const busy = isLoggingIn || isLoggingInWithGoogle;
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -56,6 +57,10 @@ export const LoginPage: React.FC = () => {
       });
       toast.success("Đăng nhập thành công!");
     } catch (err: unknown) {
+      if (err instanceof AppApiError && err.code === 1087) {
+        navigate("/verify-email", { state: { email: data.email } });
+        return;
+      }
       toast.error(getErrorMessage(err));
     }
   };
@@ -65,6 +70,10 @@ export const LoginPage: React.FC = () => {
       await loginWithGoogle(credential);
       toast.success("Đăng nhập thành công!");
     } catch (error) {
+      if (error instanceof AppApiError && error.code === 1087) {
+        navigate("/verify-email");
+        return;
+      }
       toast.error(getErrorMessage(error));
     }
   };

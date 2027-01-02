@@ -1,10 +1,11 @@
+import { useLeavePdfNote } from "@/features/notes/source-note-context";
 import { SpaceWorkspace } from "./SpaceWorkspace";
 import { useSpacePanels } from "./useSpacePanels";
 import { ErrorView } from "@/components/shared/ErrorView";
 import { workspaceError } from "./workspace-error";
 import { LockKeyhole, FileQuestion, WifiOff } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useParams, Link, useSearchParams } from "react-router-dom";
 import {
   Trash2,
@@ -48,6 +49,7 @@ function mergeMessages(previous: Message[], incoming: Message[]) {
 }
 
 export const SpaceDetailPage: React.FC = () => {
+  const leavePdfNote = useLeavePdfNote();
   const { spaceId: spaceIdParam } = useParams<{ spaceId: string }>();
   const spaceId = Number(spaceIdParam);
   const validSpaceId = Number.isSafeInteger(spaceId) && spaceId > 0;
@@ -147,6 +149,10 @@ export const SpaceDetailPage: React.FC = () => {
   const historyQuery = useSpaceChatHistory(spaceId, { enabled: validSpaceId });
   const spaceMessages = mergeMessages(liveMessages, historyQuery.data ?? []);
 
+  const linkedMessageId = Number(searchParams.get("messageId"));
+  const linkedMessage = useMemo(() => linkedMessageId > 0 && historyQuery.isSuccess
+    ? { id: linkedMessageId, token: 0 } : null, [linkedMessageId, historyQuery.isSuccess]);
+
   // Clear History mutation
   const clearSpaceHistoryMutation = useClearSpaceChatHistory();
 
@@ -199,9 +205,6 @@ export const SpaceDetailPage: React.FC = () => {
   );
 
   const { sendTyping, isConnected } = useSpaceSocket({
-    onNotesChanged: event => {
-      if (event?.kind !== "content") void queryClient.invalidateQueries({ queryKey: ["space-notes", spaceId] });
-    },
     spaceId: validSpaceId ? spaceId : undefined,
     onMessageReceived: handleSocketMessageReceived,
     onAiProgress: handleAiProgress,
@@ -345,6 +348,7 @@ export const SpaceDetailPage: React.FC = () => {
         (d: DocumentResponse) => d.id === documentId,
       );
       if (doc) {
+        if (!leavePdfNote(doc.id)) return;
         setSelectedDocument(doc);
       }
     }
@@ -414,7 +418,7 @@ export const SpaceDetailPage: React.FC = () => {
             pendingPinIds={pinsQuery.pendingIds}
             onPin={handlePin}
             pinsAvailable={pinsQuery.isSuccess}
-            jumpToMessage={jumpToMessage}
+            jumpToMessage={linkedMessage ?? jumpToMessage}
             onSendMessage={handleSendMessageToAi}
             onSendGroupMessage={handleSendGroupMessage}
             isLoading={sendAiMessage.isPending}

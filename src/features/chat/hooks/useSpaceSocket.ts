@@ -5,8 +5,6 @@ import { toast } from 'sonner';
 
 interface UseSpaceSocketProps {
   spaceId?: number;
-  notesOnly?: boolean;
-  onNotesChanged?: (event?: { noteId: number; revision: number; kind: "metadata" | "content" | "deleted"; updateId?: string | null }) => void;
   onStateChanged?: (event: "connected" | "pins-changed" | "history-cleared") => void;
   onAiProgress?: (event: AiProgressEvent) => void;
   onMessageReceived?: (message: Message) => void;
@@ -15,8 +13,6 @@ interface UseSpaceSocketProps {
 
 export const useSpaceSocket = ({
   spaceId,
-  notesOnly = false,
-  onNotesChanged,
   onMessageReceived,
   onAiProgress,
   onTypingReceived,
@@ -29,9 +25,6 @@ export const useSpaceSocket = ({
   // Lưu callbacks vào ref để tránh re-subscribe không cần thiết khi callback thay đổi
   const onStateChangedRef = useRef(onStateChanged);
   useEffect(() => { onStateChangedRef.current = onStateChanged; }, [onStateChanged]);
-
-  const onNotesChangedRef = useRef(onNotesChanged);
-  useEffect(() => { onNotesChangedRef.current = onNotesChanged; }, [onNotesChanged]);
 
   const onAiProgressRef = useRef(onAiProgress);
   useEffect(() => { onAiProgressRef.current = onAiProgress; }, [onAiProgress]);
@@ -73,19 +66,6 @@ export const useSpaceSocket = ({
       onConnect: () => {
         setIsConnected(true);
         hasShownConnectionErrorRef.current = false;
-
-        if (notesOnly) {
-          client.subscribe(`/topic/spaces/${spaceId}/notes`, (frame) => {
-            try {
-              const event = JSON.parse(frame.body);
-              if (Number.isSafeInteger(event.noteId)) onNotesChangedRef.current?.(event);
-            } catch (error) {
-              console.error("[WebSocket] Invalid note event", error);
-            }
-          });
-          onNotesChangedRef.current?.();
-          return;
-        }
 
         client.subscribe(`/topic/spaces/${spaceId}/pins`, (frame) => {
           try {
@@ -144,7 +124,7 @@ export const useSpaceSocket = ({
       onStompError: (frame) => {
         console.error('[WebSocket STOMP error]:', frame.headers['message'], frame.body);
         setIsConnected(false);
-        if (!notesOnly && !hasShownConnectionErrorRef.current) {
+        if (!hasShownConnectionErrorRef.current) {
           hasShownConnectionErrorRef.current = true;
           toast.error('Không thể kết nối tính năng trò chuyện thời gian thực. Vui lòng thử lại sau.');
         }
@@ -163,7 +143,7 @@ export const useSpaceSocket = ({
       }
       setIsConnected(false);
     };
-  }, [spaceId, notesOnly]);
+  }, [spaceId]);
 
   const sendTyping = useCallback(
     (typing: boolean) => {

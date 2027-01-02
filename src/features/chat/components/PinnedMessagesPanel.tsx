@@ -1,4 +1,5 @@
 import { useState, type RefObject } from "react";
+import { MarkdownResponse } from "@/components/shared/MarkdownResponse";
 import { Pin, Search, X } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetClose } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -49,11 +50,13 @@ export const PinnedMessagesPanel = ({
         <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-4 space-y-3" aria-live="polite">
           {isLoading ? <p className="py-8 text-center text-muted-foreground">Đang tải tin đã ghim...</p> :
             isError ? <div className="py-8 text-center space-y-3"><p>Không thể tải tin đã ghim.</p><Button variant="outline" onClick={onRetry}>Thử lại</Button></div> :
-            filtered.length === 0 ? <div className="py-8 text-center space-y-2 text-muted-foreground"><Pin className="mx-auto size-6" /><p>{normalized ? "Không tìm thấy tin phù hợp." : "Chưa có tin nhắn được ghim."}</p><p className="text-xs">{normalized ? "Thử tìm bằng từ khóa khác." : "Dùng nút ghim cạnh tin nhắn để cả nhóm dễ tìm lại."}</p></div> :
+            filtered.length === 0 ? <div className="py-8 text-center space-y-2 text-muted-foreground"><Pin className="mx-auto size-6" /><p>{normalized ? "Không tìm thấy tin phù hợp." : "Chưa có tin nhắn được ghim."}</p><p className="text-xs">{normalized ? "Thử tìm bằng từ khóa khác." : "Mở menu tin nhắn và chọn “Ghim tin nhắn” để cả nhóm dễ tìm lại."}</p></div> :
             filtered.map(pin => (
               <article key={pin.message.id} className="rounded-xl border p-3 space-y-2 min-w-0">
                 <p className="text-xs font-semibold truncate">{pin.message.sender === "assistant" ? "Trợ lý AI Mora" : pin.message.fullName || "Thành viên"}</p>
-                <p className="whitespace-pre-wrap break-words line-clamp-4 text-sm">{pin.message.text}</p>
+                <div className="line-clamp-4 min-w-0 wrap-anywhere text-xs leading-5">
+                  <MarkdownResponse text={pin.message.text} />
+                </div>
                 <p className="type-meta text-muted-foreground break-words">{pin.pinnedByName} đã ghim · {formatDateTime(pin.pinnedAt, { dateStyle: "short", timeStyle: "medium" })}</p>
                 <div className="flex justify-between gap-2">
                   <Button size="sm" variant="outline" onClick={() => onJump(pin.message.id)}>Xem trong hội thoại</Button>

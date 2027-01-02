@@ -1,8 +1,9 @@
+import { useLeavePdfNote } from "@/features/notes/source-note-context";
 import { useResponsiveSidebar } from "@/hooks/use-mobile";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { SpaceHeader } from "./space-detail/SpaceHeader";
-import { Crown, Link as LinkIcon, Loader2, LockKeyhole, LogOut, Save, Settings2, Trash2, UserPlus, Users, X } from "lucide-react";
+import { Crown, Link as LinkIcon, Loader2, LockKeyhole, LogOut, Save, Settings2, Trash2, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,6 +35,7 @@ const navigation: Array<{ id: Section; label: string; icon: typeof Settings2 }> 
 const emptyMembers: SpaceMemberResponse[] = [];
 
 export function SpaceSettingsPage() {
+  const leavePdfNote = useLeavePdfNote();
   const { spaceId: rawId } = useParams<{ spaceId: string }>();
   const spaceId = Number(rawId);
   const validId = Number.isSafeInteger(spaceId) && spaceId > 0;
@@ -125,7 +127,7 @@ export function SpaceSettingsPage() {
       <SpaceHeader spaceId={spaceId} spaceName={space.name} active="settings"
         isSidebarCollapsed={isSidebarCollapsed} onToggleSidebar={() => setIsSidebarCollapsed(value => !value)} />
       <div className="flex flex-1 min-h-0 relative">
-        <SpaceSidebar key={spaceId} isAdmin={user?.role === "ROLE_ADMIN"} space={space} isSpaceLoading={spaceQuery.isLoading} isSidebarCollapsed={isSidebarCollapsed} setIsSidebarCollapsed={setIsSidebarCollapsed} selectedDocumentId={selectedDocument?.id || null} onSelectDocument={doc => { setCitationPage(0); setSelectedDocument(doc); }} currentUserId={user?.id} />
+        <SpaceSidebar key={spaceId} isAdmin={user?.role === "ROLE_ADMIN"} space={space} isSpaceLoading={spaceQuery.isLoading} isSidebarCollapsed={isSidebarCollapsed} setIsSidebarCollapsed={setIsSidebarCollapsed} selectedDocumentId={selectedDocument?.id || null} onSelectDocument={doc => { if (!leavePdfNote(doc?.id)) return; setCitationPage(0); setSelectedDocument(doc); }} currentUserId={user?.id} />
         <div className="flex flex-1 min-w-0 min-h-0 overflow-hidden bg-muted/50 p-2 sm:p-3 lg:p-5 gap-3 xl:gap-5">
           <section className={`flex-1 min-w-0 min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card max-w-[1200px] mx-auto @container ${selectedDocument ? "hidden lg:flex" : "flex"}`}>
             <SpaceViewFrame
@@ -161,7 +163,10 @@ export function SpaceSettingsPage() {
               </div>
             </SpaceViewFrame>
           </section>
-          {selectedDocument && <section className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden rounded-2xl border border-border bg-card"><div className="flex items-center justify-between gap-3 border-b p-3"><span className="min-w-0 truncate text-sm">{selectedDocument.name}</span><Button variant="ghost" size="icon" aria-label="Đóng PDF và quay lại" onClick={() => setSelectedDocument(null)}><X className="size-4" /></Button></div><div className="flex-1 min-h-0"><PdfViewer key={selectedDocument.id} documentId={selectedDocument.id} url={selectedDocument.storageUrl} currentPage={citationPage} onPageChange={setCitationPage} /></div></section>}
+          {selectedDocument && <section className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden rounded-2xl border border-border bg-card"><div className="flex-1 min-h-0"><PdfViewer
+                  name={selectedDocument.name}
+                  onClose={() => { if (leavePdfNote()) setSelectedDocument(null); }}
+                  key={selectedDocument.id} documentId={selectedDocument.id} url={selectedDocument.storageUrl} currentPage={citationPage} onPageChange={setCitationPage} /></div></section>}
         </div>
       </div>
     </div>

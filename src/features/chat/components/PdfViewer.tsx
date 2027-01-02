@@ -1,3 +1,6 @@
+import { createPortal } from "react-dom";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { useSourceNotes } from "@/features/notes/source-notes";
 import React, { useState, useEffect, useRef, useCallback, useId } from 'react';
 import { Document, Page, pdfjs } from 'react-pdf';
 import {
@@ -8,7 +11,7 @@ import {
   RotateCw,
   Loader2,
   Maximize2,
-  Shrink,
+  Bookmark, Ellipsis, X,
   ListTree,
   FileText,
 } from 'lucide-react';
@@ -30,6 +33,8 @@ pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.vers
 
 
 interface PdfViewerProps {
+  name: string;
+  onClose: () => void;
   showBookmarks?: boolean;
   documentId: number;
   url: string;
@@ -40,15 +45,24 @@ interface PdfViewerProps {
 export function PdfViewer(props: PdfViewerProps) {
   const state = useReading(props.documentId);
   const { user } = useAuth();
-  if (state.error instanceof AppApiError && [403, 404].includes(state.error.status ?? 0) && user?.role !== "ROLE_ADMIN") {
-    return <p className="p-5 text-sm text-muted-foreground">Tài liệu đã bị xóa hoặc bạn không còn quyền xem.</p>;
-  }
-  if (state.isPending) return <div className="grid h-full place-items-center"><Loader2 className="size-5 animate-spin" /></div>;
-  return <Reader {...props} favorite={state.data?.favorite} resume={state.data?.lastReadPage ?? 1} />;
+  const [actions, setActions] = useState<HTMLDivElement | null>(null);
+  const unavailable = state.error instanceof AppApiError && [403, 404].includes(state.error.status ?? 0) && user?.role !== "ROLE_ADMIN";
+  return <div className="flex h-full min-h-0 flex-col">
+    <header className="flex h-12 shrink-0 items-center gap-1 border-b px-3">
+      <span className="min-w-0 flex-1 truncate text-sm font-medium" title={props.name}>{props.name}</span>
+      <div ref={setActions} className="flex shrink-0 items-center" />
+      <Button variant="ghost" size="icon" aria-label="Đóng PDF và quay lại" onClick={props.onClose}><X /></Button>
+    </header>
+    {unavailable ? <p className="p-5 text-sm text-muted-foreground">Tài liệu đã bị xóa hoặc bạn không còn quyền xem.</p>
+      : state.isPending || !actions ? <div className="grid flex-1 place-items-center"><Loader2 className="size-5 animate-spin" /></div>
+      : <Reader {...props} actions={actions} favorite={state.data?.favorite} resume={state.data?.lastReadPage ?? 1} />}
+  </div>;
 }
 
-function Reader({ documentId, url, currentPage: requested, onPageChange, favorite, resume, showBookmarks }:
-  PdfViewerProps & { favorite?: boolean; resume: number }) {
+function Reader({ documentId, url, currentPage: requested, onPageChange, favorite, resume, showBookmarks, actions }:
+  PdfViewerProps & { favorite?: boolean; resume: number; actions: HTMLDivElement }) {
+  const [bookmarksOpen, setBookmarksOpen] = useState(!!showBookmarks);
+  const sourceNotes = useSourceNotes();
   const [activePage, setActivePage] = useState<number>(1);
   const [initialPage] = useState(resume);
   const currentPage = requested || initialPage;
@@ -272,34 +286,54 @@ function Reader({ documentId, url, currentPage: requested, onPageChange, favorit
 
   return (
     <div className="@container/pdf relative flex h-full min-h-0 flex-col overflow-hidden border-l border-border bg-card select-none">
-      {/* Control Bar - Clean Modern PDF Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-2 sm:px-3 py-1.5 bg-card border-b border-border text-foreground shrink-0 shadow-2xs z-10">
-        {/* Điều hướng trang */}
-        <div className="flex items-center gap-1">
+      {createPortal(<>
+        {favorite !== undefined && <FavoriteButton id={documentId} favorite={favorite} />}
+        <DropdownMenu>
+          <DropdownMenuTrigger aria-label="Tùy chọn tài liệu" render={<Button variant="ghost" size="icon" />}>
+            <Ellipsis />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {favorite !== undefined && <DropdownMenuItem disabled={!numPages} onClick={() => setBookmarksOpen(true)}>
+              <Bookmark /> Dấu trang
+            </DropdownMenuItem>}
+            <DropdownMenuItem onClick={handleFitWidth}><Maximize2 /> Vừa chiều rộng</DropdownMenuItem>
+            <DropdownMenuItem onClick={handleRotate}><RotateCw /> Xoay trang 90°</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </>, actions)}
+      {favorite !== undefined && !!numPages && <BookmarkPanel id={documentId} page={activePage}
+        open={bookmarksOpen} setOpen={setBookmarksOpen} jump={selectReferencedPage} />}
+      <div role="group" aria-label="Công cụ đọc PDF"
+        className="z-10 flex h-11 shrink-0 items-center justify-between overflow-x-auto border-b bg-card @[21rem]/pdf:px-1 @sm/pdf:px-3">
+        <div className="flex shrink-0 items-center">
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="h-7 gap-1 px-2 text-xs"
+            aria-label="Mục lục" title="Mục lục"
+            className="h-7 gap-1 px-1 text-xs aria-expanded:bg-muted"
             aria-expanded={outlineOpen}
             aria-controls={outlineOpen ? outlineId : undefined}
             onClick={() => setPanel(outlineOpen ? null : "outline")}
           >
             <ListTree className="size-4" aria-hidden />
-            Mục lục
+            <span className="hidden @[34rem]/pdf:inline">Mục lục</span>
           </Button>
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="h-7 gap-1 px-2 text-xs"
+            aria-label="Tóm tắt" title="Tóm tắt"
+            className="h-7 gap-1 px-1 text-xs aria-expanded:bg-muted"
             aria-expanded={summaryOpen}
             aria-controls={summaryOpen ? summaryId : undefined}
             onClick={() => setPanel(summaryOpen ? null : "summary")}
           >
             <FileText className="size-4" aria-hidden />
-            Tóm tắt
+            <span className="hidden @[34rem]/pdf:inline">Tóm tắt</span>
           </Button>
+        </div>
+        <div className="flex shrink-0 items-center tabular-nums">
           <Button
             variant="ghost"
             size="icon"
@@ -312,7 +346,7 @@ function Reader({ documentId, url, currentPage: requested, onPageChange, favorit
           </Button>
 
           <div className="flex items-center gap-1 type-meta text-muted-foreground">
-            <span>Trang</span>
+
             <Input
               type="text"
               value={inputPage}
@@ -322,7 +356,7 @@ function Reader({ documentId, url, currentPage: requested, onPageChange, favorit
               className="w-9 h-6 text-center text-xs font-medium px-0 py-0 bg-muted/40 border-border/60 text-foreground focus-visible:ring-1 focus-visible:ring-primary rounded-xs shadow-none"
               title="Nhập số trang và nhấn Enter"
             />
-            <span className="text-muted-foreground/80">/ {numPages || '?'}</span>
+            <span className="min-w-[4ch] whitespace-nowrap text-muted-foreground/80">/ {numPages || '?'}</span>
           </div>
 
           <Button
@@ -335,18 +369,13 @@ function Reader({ documentId, url, currentPage: requested, onPageChange, favorit
           >
             <ChevronRight className="w-3.5 h-3.5" />
           </Button>
-        </div>
-
-        {/* Thanh công cụ Zoom & Xoay */}
-        <div className="flex items-center gap-1">
-          {favorite !== undefined && <FavoriteButton id={documentId} favorite={favorite} />}
-          {favorite !== undefined && numPages && <BookmarkPanel id={documentId} page={activePage} initialOpen={showBookmarks} jump={selectReferencedPage} />}
+          <div className="hidden h-4 w-px bg-border @[21rem]/pdf:mx-1 @[21rem]/pdf:block @sm/pdf:mx-3" />
           <Button
             variant="ghost"
             size="icon"
             onClick={() => handleZoom(-0.15)}
             disabled={zoomLevel <= 0.5}
-            className="cursor-pointer h-7 w-7 text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30"
+            className="cursor-pointer h-7 w-6 text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30"
             title="Thu nhỏ"
           >
             <ZoomOut className="w-3.5 h-3.5" />
@@ -354,7 +383,7 @@ function Reader({ documentId, url, currentPage: requested, onPageChange, favorit
 
           <button
             onClick={handleFitWidth}
-            className="text-xs font-mono font-medium min-w-[44px] px-1.5 py-0.5 text-center hover:bg-muted rounded cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
+            className="text-xs font-mono font-medium w-10 py-0.5 text-center hover:bg-muted rounded cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
             title="Nhấn để vừa chiều rộng (100%)"
           >
             {Math.round(zoomLevel * 100)}%
@@ -365,39 +394,21 @@ function Reader({ documentId, url, currentPage: requested, onPageChange, favorit
             size="icon"
             onClick={() => handleZoom(0.15)}
             disabled={zoomLevel >= 2.5}
-            className="cursor-pointer h-7 w-7 text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30"
+            className="cursor-pointer h-7 w-6 text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30"
             title="Phóng to"
           >
             <ZoomIn className="w-3.5 h-3.5" />
           </Button>
 
-          <div className="w-px h-4 bg-border mx-1" />
-
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={handleFitWidth}
-            className="cursor-pointer h-7 w-7 text-muted-foreground hover:text-foreground hover:bg-muted"
-            title="Vừa chiều ngang màn hình (Fit to Width)"
-          >
-            {zoomLevel === 1.0 ? (
-              <Maximize2 className="w-3.5 h-3.5" />
-            ) : (
-              <Shrink className="w-3.5 h-3.5 text-primary" />
-            )}
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={handleRotate}
-            className="cursor-pointer h-7 w-7 text-muted-foreground hover:text-foreground hover:bg-muted"
-            title="Xoay trang 90°"
-          >
-            <RotateCw className="w-3.5 h-3.5" />
-          </Button>
+        </div>
+        <div className="flex w-8 shrink-0 justify-end @[34rem]/pdf:w-24">
+          {!!numPages && sourceNotes.trigger({ documentId, pageNumber: activePage })}
         </div>
       </div>
+
+      {sourceNotes.openedDocument === documentId && (
+        <div className="max-h-[40%] shrink-0 overflow-y-auto border-b px-2 py-1">{sourceNotes.panel(activePage)}</div>
+      )}
 
       {/* PDF Document Container */}
       <div className="relative flex min-h-0 flex-1">
@@ -487,6 +498,7 @@ function Reader({ documentId, url, currentPage: requested, onPageChange, favorit
             })}
         </Document>
       </div>
+
       </div>
     </div>
   );

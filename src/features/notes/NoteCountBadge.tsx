@@ -6,7 +6,7 @@ export function NoteCountBadge({ spaceId }: { spaceId: number }) {
     queryKey: ["space-notes", spaceId],
     queryFn: ({ signal }) => notesApi.list(spaceId, signal),
     select: workspace => workspace.notes.length,
-    staleTime: 8000,
+    refetchOnWindowFocus: false,
     retry: false,
   });
 

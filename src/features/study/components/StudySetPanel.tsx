@@ -1,7 +1,7 @@
+import { CitationChip } from "@/components/CitationChip";
 import { useSearchParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import {
-  FileText,
   BookOpen,
   Brain,
   ChevronLeft,
@@ -27,7 +27,7 @@ import {
   useGradeQuiz,
   useStudySets,
 } from "../hooks/useStudySets";
-import type { Citation, QuizGrade, StudySet } from "../services/study-api";
+import type { QuizGrade, StudySet } from "../services/study-api";
 import type { DocumentResponse } from "@/features/chat/services/document-api";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/api-error";
@@ -221,25 +221,17 @@ export function StudySetPanel({
   );
 }
 
-function Source({
-  citation,
-  onCitation,
-}: {
-  citation: Citation;
-  onCitation: (p: number, d: number) => void;
-}) {
-  return (
-    <button
-      className="inline-flex items-start gap-2 text-sm text-primary text-left hover:underline break-words max-w-full"
-      onClick={() => onCitation(citation.pageNumber, citation.documentId)}
-    >
-      <FileText className="size-4 shrink-0 mt-0.5" />
-      <span>
-        {citation.documentName} · tr. {citation.pageNumber}
-      </span>
-    </button>
-  );
+function shuffleQuizOptions(questions: StudySet["quizQuestions"]) {
+  return questions.map((question) => {
+    const options = question.options.map((label, originalIndex) => ({ label, originalIndex }));
+    for (let i = options.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [options[i], options[j]] = [options[j], options[i]];
+    }
+    return { ...question, options };
+  });
 }
+
 function StudySession({
   set,
   onBack,
@@ -255,6 +247,7 @@ function StudySession({
     [answers, setAnswers] = useState<Record<number, number>>({}),
     [grade, setGrade] = useState<QuizGrade | null>(null);
   const grading = useGradeQuiz();
+  const [quizQuestions, setQuizQuestions] = useState(() => shuffleQuizOptions(set.quizQuestions));
   const card = set.flashcards[i];
   const submit = () =>
     grading.mutate(
@@ -271,7 +264,7 @@ function StudySession({
     );
   return (
     <div className="flex-1 min-h-0 overflow-y-auto px-5 py-6 md:px-10 md:py-10">
-      <div className="max-w-3xl mx-auto w-full space-y-6">
+      <div className="w-full space-y-6">
         <Button
           variant="ghost"
           className="text-muted-foreground -ml-3"
@@ -325,16 +318,33 @@ function StudySession({
               </div>
               <button
                 type="button"
-                aria-label={flipped ? "Xem câu hỏi" : "Lật thẻ xem đáp án"}
+                aria-label="Lật thẻ"
+                aria-describedby="active-flashcard-content"
                 aria-pressed={flipped}
-                className="w-full min-h-56 rounded-3xl border border-border bg-card p-4 @xl:min-h-80 @xl:p-10 text-center flex flex-col items-center justify-center gap-9 hover:bg-muted/10 focus-visible:outline-2 focus-visible:outline-ring"
-                onClick={() => setFlipped(!flipped)}
+                className="w-full overflow-x-clip rounded-3xl [perspective:1200px] focus-visible:outline-2 focus-visible:outline-ring"
+                onClick={() => setFlipped((previous) => !previous)}
               >
-                <span className="text-xl md:text-2xl whitespace-pre-wrap break-words w-full">
-                  {flipped ? card.back : card.front}
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  Nhấn để lật thẻ
+                <span
+                  key={card.id}
+                  className={`grid [transform-style:preserve-3d] transition-transform duration-[350ms] ease-in-out motion-reduce:transition-none ${flipped ? "[transform:rotateY(180deg)]" : ""}`}
+                >
+                  {[false, true].map((isAnswer) => (
+                    <span
+                      key={String(isAnswer)}
+                      aria-hidden={flipped !== isAnswer}
+                      className={`[grid-area:1/1] [backface-visibility:hidden] min-w-0 min-h-56 @xl:min-h-80 p-4 @xl:p-10 rounded-3xl border flex flex-col items-center justify-center gap-9 text-center ${isAnswer
+                        ? "[transform:rotateY(180deg)] border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-50"
+                        : "border-sky-200 bg-sky-50 text-sky-950 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-50"}`}
+                    >
+                      <span
+                        id={flipped === isAnswer ? "active-flashcard-content" : undefined}
+                        className="w-full text-xl md:text-2xl whitespace-pre-wrap [overflow-wrap:anywhere]"
+                      >
+                        {isAnswer ? card.back : card.front}
+                      </span>
+                      <span className="text-xs opacity-80">Nhấn để lật thẻ</span>
+                    </span>
+                  ))}
                 </span>
               </button>
               <div className="flex flex-wrap justify-between items-center gap-2 -mt-2">
@@ -365,7 +375,10 @@ function StudySession({
                   <ChevronRight className="size-4" />
                 </Button>
               </div>
-              <Source citation={card.citation} onCitation={onCitation} />
+              <CitationChip
+                    {...card.citation}
+                    onClick={() => onCitation(card.citation.pageNumber, card.citation.documentId)}
+                  />
             </div>
           ) : (
             <p className="text-sm text-muted-foreground py-10">
@@ -379,7 +392,7 @@ function StudySession({
                 Bộ học này chưa có câu quiz.
               </p>
             )}
-            {set.quizQuestions.map((q, idx) => {
+            {quizQuestions.map((q, idx) => {
               const r = grade?.results.find((x) => x.questionId === q.id);
               return (
                 <div
@@ -389,14 +402,14 @@ function StudySession({
                   <p className="font-medium">
                     {idx + 1}. {q.question}
                   </p>
-                  {q.options.map((o, n) => (
+                  {q.options.map(({ label, originalIndex }, position) => (
                     <button
-                      key={n}
-                      disabled={!!grade}
-                      onClick={() => setAnswers((a) => ({ ...a, [q.id]: n }))}
-                      className={`block w-full text-left text-sm border rounded-lg p-3 ${answers[q.id] === n ? "border-primary bg-primary/5" : ""} ${r?.correctOptionIndex === n ? "border-green-500 bg-green-50 dark:bg-green-950/20" : ""}`}
+                      key={originalIndex}
+                      disabled={!!grade || grading.isPending}
+                      onClick={() => setAnswers((a) => ({ ...a, [q.id]: originalIndex }))}
+                      className={`block w-full text-left text-sm border rounded-lg p-3 ${answers[q.id] === originalIndex ? "border-primary bg-primary/5" : ""} ${r?.correctOptionIndex === originalIndex ? "border-green-500 bg-green-50 dark:bg-green-950/20" : ""}`}
                     >
-                      {String.fromCharCode(65 + n)}. {o}
+                      {String.fromCharCode(65 + position)}. {label}
                     </button>
                   ))}
                   {r && (
@@ -420,7 +433,10 @@ function StudySession({
                       </p>
                     </div>
                   )}
-                  <Source citation={q.citation} onCitation={onCitation} />
+                  <CitationChip
+                    {...q.citation}
+                    onClick={() => onCitation(q.citation.pageNumber, q.citation.documentId)}
+                  />
                 </div>
               );
             })}
@@ -434,6 +450,7 @@ function StudySession({
                   onClick={() => {
                     setGrade(null);
                     setAnswers({});
+                    setQuizQuestions(shuffleQuizOptions(set.quizQuestions));
                   }}
                 >
                   <RotateCcw className="w-3 h-3 mr-1" />

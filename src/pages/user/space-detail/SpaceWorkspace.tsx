@@ -1,7 +1,6 @@
+import { useLeavePdfNote } from "@/features/notes/source-note-context";
 import type { ReactNode } from "react";
 import { SpaceHeader } from "./SpaceHeader";
-import { X } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { PdfViewer } from "@/features/chat/components/PdfViewer";
 import type { SpaceResponse } from "@/features/chat/types";
@@ -18,6 +17,7 @@ type Props = {
 };
 
 export function SpaceWorkspace({ spaceId, space, isSpaceLoading, active, panels, children }: Props) {
+  const leavePdfNote = useLeavePdfNote();
   const { user: currentUser } = useAuth();
   const { isSidebarCollapsed, setIsSidebarCollapsed, selectedDocument, setSelectedDocument,
     citationPage, setCitationPage, showBookmarks, setShowBookmarks } = panels;
@@ -35,7 +35,7 @@ export function SpaceWorkspace({ spaceId, space, isSpaceLoading, active, panels,
           isSidebarCollapsed={isSidebarCollapsed}
           setIsSidebarCollapsed={setIsSidebarCollapsed}
           selectedDocumentId={selectedDocument?.id || null}
-          onSelectDocument={doc => { setShowBookmarks(false); setCitationPage(0); setSelectedDocument(doc); }}
+          onSelectDocument={doc => { if (!leavePdfNote(doc?.id)) return; setShowBookmarks(false); setCitationPage(0); setSelectedDocument(doc); }}
           currentUserId={currentUser?.id}
         />
 
@@ -48,21 +48,10 @@ export function SpaceWorkspace({ spaceId, space, isSpaceLoading, active, panels,
 
           {selectedDocument && (
             <section className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden rounded-2xl border border-border bg-card">
-              <div className="flex items-center justify-between gap-3 p-3 border-b border-border">
-                <span className="min-w-0 truncate text-sm">
-                  {selectedDocument.name}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Đóng PDF và quay lại"
-                  onClick={() => setSelectedDocument(null)}
-                >
-                  <X className="size-4" />
-                </Button>
-              </div>
               <div className="flex-1 min-h-0">
                 <PdfViewer
+                  name={selectedDocument.name}
+                  onClose={() => { if (leavePdfNote()) setSelectedDocument(null); }}
                   key={selectedDocument.id}
                   documentId={selectedDocument.id}
                   url={selectedDocument.storageUrl}

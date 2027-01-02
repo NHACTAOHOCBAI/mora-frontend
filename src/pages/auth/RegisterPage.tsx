@@ -75,7 +75,6 @@ export const RegisterPage: React.FC = () => {
         acceptsTerms: data.acceptsTerms,
         acceptsPrivacy: data.acceptsPrivacy,
       });
-      toast.success("Đăng ký thành công! Sau khi đăng nhập, bạn có thể xác thực email trong Cài đặt tài khoản.");
     } catch (err: unknown) {
       toast.error(getErrorMessage(err));
     }

@@ -14,7 +14,8 @@ import {
   useDeleteDocument,
 } from "@/features/chat/hooks/useDocument";
 import { toast } from "sonner";
-import { getErrorMessage } from "@/lib/api-error";
+import { AppApiError, getErrorMessage } from "@/lib/api-error";
+import { uploadPdfs } from "@/features/chat/upload-pdfs";
 import { cn } from "@/lib/utils";
 
 export const SpaceSidebar: React.FC<SpaceSidebarProps> = ({
@@ -30,6 +31,7 @@ export const SpaceSidebar: React.FC<SpaceSidebarProps> = ({
   const isDesktop = useIsDesktop();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const uploadInProgressRef = useRef(false);
+  const [progress, setProgress] = useState<string | null>(null);
   const retryInProgressRef = useRef(false);
   const [retryError, setRetryError] = useState<{ documentId: number; message: string } | null>(null);
   const uploadMutation = useUploadDocument();
@@ -68,27 +70,35 @@ export const SpaceSidebar: React.FC<SpaceSidebarProps> = ({
   const limit = space?.maxDocumentsPerSpace;
   const maxBytes = space?.maxDocumentSizeBytes ?? defaultPdfBytes;
   const { full, warning, percent } = pdfUsage(count, limit);
-  const handleFileUpload = async (file?: File) => {
-    if (full) return;
-    if (!file || !space || !canUpload || uploadInProgressRef.current) return;
-
-    if (file.type !== "application/pdf" || !file.name.toLowerCase().endsWith(".pdf")) {
-      toast.error("Chỉ hỗ trợ tải lên tệp PDF.");
-      return;
-    }
-    if (file.size === 0 || file.size > maxBytes) {
-      toast.error(file.size === 0 ? "Tệp PDF trống. Hãy chọn tệp khác." : `Kích thước tài liệu không được vượt quá ${maxBytes / 1048576} MB.`);
-      return;
-    }
+  const handleFileUpload = async (files: File[]) => {
+    if (full || !files.length || !space || !canUpload || uploadInProgressRef.current) return;
 
     uploadInProgressRef.current = true;
     try {
-      const uploaded = await uploadMutation.mutateAsync({ spaceId: space.id, file });
-      processingDocsRef.current.add(uploaded.id);
-      toast.info("Tệp đã được tải lên. Hệ thống đang xử lý...");
-    } catch (error) {
-      toast.error(getErrorMessage(error));
+      const available = limit == null ? Infinity : limit - count;
+      const { uploaded, skipped } = await uploadPdfs(files, maxBytes, available, async (file, index, total) => {
+        setProgress(`Đang tải ${index}/${total}`);
+        try {
+          const doc = await uploadMutation.mutateAsync({ spaceId: space.id, file });
+          processingDocsRef.current.add(doc.id);
+        } catch (error) {
+          return { error: getErrorMessage(error), full: error instanceof AppApiError && error.code === 1054 };
+        }
+      });
+      const title = `Đã tải lên ${uploaded}/${files.length} tài liệu`;
+      if (skipped.length) {
+        const notify = uploaded ? toast.warning : toast.error;
+        notify(title, {
+          duration: 10000,
+          description: <ul className="max-h-40 overflow-y-auto wrap-anywhere">
+            {skipped.map((message, index) => <li key={index}>{message}</li>)}
+          </ul>,
+        });
+      } else {
+        toast.info(title, { description: "Hệ thống đang xử lý tài liệu." });
+      }
     } finally {
+      setProgress(null);
       uploadInProgressRef.current = false;
     }
   };
@@ -128,7 +138,7 @@ export const SpaceSidebar: React.FC<SpaceSidebarProps> = ({
     <div className="px-3 space-y-2" onDragOver={event => event.preventDefault()}
       onDrop={event => {
         event.preventDefault();
-        if (canUpload && !full) void handleFileUpload(event.dataTransfer.files[0]);
+        void handleFileUpload(Array.from(event.dataTransfer.files));
       }}>
       {limit != null && (
         <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
@@ -151,27 +161,29 @@ export const SpaceSidebar: React.FC<SpaceSidebarProps> = ({
         ref={fileInputRef}
         type="file"
         accept=".pdf"
+        multiple
         className="hidden"
-        disabled={!canUpload || full || uploadMutation.isPending}
+        disabled={!canUpload || full || !!progress}
         onChange={event => {
-          const file = event.currentTarget.files?.[0];
+          const files = Array.from(event.currentTarget.files ?? []);
           event.currentTarget.value = "";
-          void handleFileUpload(file);
+          void handleFileUpload(files);
         }}
       />
       {canUpload && (
         <Button
           variant="outline"
           className="w-full bg-muted/50"
-          disabled={full || uploadMutation.isPending}
+          disabled={full || !!progress}
+          aria-live="polite"
           onClick={() => fileInputRef.current?.click()}
         >
-          {uploadMutation.isPending ? (
+          {progress ? (
             <Loader2 className="size-4 animate-spin" />
           ) : (
             <Upload className="size-4" />
           )}
-          Tải PDF lên
+          {progress ?? "Tải PDF lên"}
         </Button>
       )}
       <p className="text-xs text-muted-foreground mt-2 px-1">

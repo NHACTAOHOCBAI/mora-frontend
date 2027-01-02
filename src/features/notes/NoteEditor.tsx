@@ -1,4 +1,5 @@
-import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import type { Doc } from "yjs";
+import { useEffect, useState, type FormEvent } from "react";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Collaboration from "@tiptap/extension-collaboration";
@@ -6,7 +7,7 @@ import { Bold, Heading2, Link2, List, ListOrdered, Pilcrow, Redo2, Undo2 } from 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { NoteSession } from "./note-session";
+
 
 const starterKit = StarterKit.configure({
   undoRedo: false,
@@ -118,14 +119,16 @@ function Toolbar({ editor }: { editor: Editor }) {
   );
 }
 
-export function NoteEditor({ session, autofocus }: { session: NoteSession; autofocus: boolean }) {
-  const view = useSyncExternalStore(session.subscribe, session.snapshot);
+export function RichNoteEditor({ doc, canWrite, autofocus = false, compact = true, offerCopy = false, onText }: {
+  doc: Doc; canWrite: boolean; autofocus?: boolean; compact?: boolean; offerCopy?: boolean; onText?: (value: string) => void;
+}) {
   const [invalidContent, setInvalidContent] = useState(false);
-  const editable = view.canWrite && view.phase !== "blocked" && !invalidContent;
+  const editable = canWrite && !invalidContent;
   const [copyResult, setCopyResult] = useState("");
   const editor = useEditor({
-    extensions: [starterKit, Collaboration.configure({ document: session.doc })],
+    extensions: [starterKit, Collaboration.configure({ document: doc })],
     editable,
+    onUpdate: ({ editor }) => onText?.(editor.getText()),
     autofocus: autofocus && editable ? "start" : false,
     enableContentCheck: true,
     onContentError: ({ disableCollaboration }) => {
@@ -134,18 +137,18 @@ export function NoteEditor({ session, autofocus }: { session: NoteSession; autof
     },
     editorProps: {
       attributes: {
-        "aria-label": "Nội dung ghi chú",
-        class: "min-h-full break-words px-4 py-5 leading-relaxed outline-none sm:px-7 [&_a]:text-primary [&_a]:underline [&_h2]:mt-4 [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:mt-3 [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-6 [&_p+p]:mt-2 [&_ul]:list-disc [&_ul]:pl-6",
+        "aria-label": onText ? "Nội dung ghi chú mới" : "Nội dung ghi chú",
+        class: (compact ? "min-h-14 px-2 py-1.5 " : "min-h-full px-4 py-5 sm:px-7 ") + "break-words leading-relaxed outline-none [&_a]:text-primary [&_a]:underline [&_h2]:mt-4 [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:mt-3 [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-6 [&_p+p]:mt-2 [&_ul]:list-disc [&_ul]:pl-6",
       },
     },
-  }, [session]);
+  }, [doc]);
 
   useEffect(() => { editor?.setEditable(editable, false); }, [editor, editable]);
 
-  const shouldOfferCopy = invalidContent || (view.hasPending && !!view.message);
+  const shouldOfferCopy = invalidContent || offerCopy;
 
   return (
-    <div className="flex min-h-32 flex-1 flex-col overflow-hidden rounded-xl border bg-card">
+    <div className={compact ? "flex max-h-64 min-h-0 flex-col rounded-md border bg-card" : "flex min-h-32 flex-1 flex-col overflow-hidden rounded-xl border bg-card"}>
       {invalidContent && (
         <p role="alert" className="shrink-0 border-b px-3 py-2 text-sm text-destructive">
           Một phần nội dung không tương thích với trình soạn hiện tại. Hãy tải lại trang trước khi tiếp tục sửa.

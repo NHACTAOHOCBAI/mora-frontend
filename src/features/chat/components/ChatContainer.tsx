@@ -1,3 +1,6 @@
+import { ContextMenu } from "@base-ui/react/context-menu";
+import { useSourceNotes } from "@/features/notes/source-notes";
+import { CitationChip } from "@/components/CitationChip";
 import React, { useState, useRef, useEffect, useCallback, useId } from "react";
 import {
   ArrowUp,
@@ -5,11 +8,10 @@ import {
   ChevronDown,
   Bot,
   User,
-  MapPin,
   Loader2,
   Sparkles,
   Copy,
-  Check,
+  Ellipsis, NotebookPen,
   Pin,
 } from "lucide-react";
 import { MarkdownResponse } from "@/components/shared/MarkdownResponse";
@@ -46,9 +48,9 @@ interface MemoizedMessageItemProps {
   isSelf: boolean;
   isGroupStart: boolean;
   isGroupEnd: boolean;
-  copiedId: number | null;
+  noteAction?: { label: string; run: () => void };
   onCitationClick: (pageNumber: number, documentId?: number) => void;
-  handleCopyText: (id: number, text: string) => void;
+  handleCopyText: (text: string) => void;
   pendingStatus?: string;
 }
 
@@ -64,7 +66,7 @@ const MemoizedMessageItem = React.memo(
     isSelf,
     isGroupStart,
     isGroupEnd,
-    copiedId,
+    noteAction,
     onCitationClick,
     handleCopyText,
     pendingStatus,
@@ -73,7 +75,8 @@ const MemoizedMessageItem = React.memo(
     const timestampId = useId();
     const touchStart = useRef<{ x: number; y: number } | null>(null);
     const timestamp = new Date(message.timestamp);
-    const canCopyAnswer = isAI && message.id > 0 && !!message.text.trim();
+    const trigger = useRef<HTMLDivElement>(null);
+    const itemStyle = "flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-muted data-disabled:opacity-50";
     const hasTimestamp = Number.isFinite(timestamp.getTime());
     const timeLabel = hasTimestamp ? formatTime(timestamp, { hour: "2-digit", minute: "2-digit" }, "") : "";
     const fullTimeLabel = hasTimestamp
@@ -89,7 +92,7 @@ const MemoizedMessageItem = React.memo(
           "group/message flex items-end gap-2",
           isAI ? "max-w-full md:max-w-3xl" : "max-w-[88%]",
           isSelf && !isAI ? "ml-auto justify-end" : "mr-auto",
-          onPin && message.id > 0 && (isSelf && !isAI ? "pl-8" : "pr-8"),
+          message.id > 0 && (isSelf && !isAI ? "pl-8" : "pr-8"),
         )}
       >
         {(!isSelf || isAI) && <div className="w-8 shrink-0" aria-hidden="true" />}
@@ -147,6 +150,13 @@ const MemoizedMessageItem = React.memo(
           </div>
         )}
 
+          <ContextMenu.Root disabled={message.id <= 0} onOpenChange={open => {
+            if (open) {
+              touchStart.current = null;
+              setShowTimestamp(false);
+            }
+          }}>
+          <ContextMenu.Trigger ref={trigger} className="min-w-0 max-w-full">
           <Tooltip disabled={!hasTimestamp || showTimestamp}>
             <TooltipTrigger
               render={<div />}
@@ -201,42 +211,44 @@ const MemoizedMessageItem = React.memo(
                 <MarkdownResponse text={message.text} />
               )}
 
-              {/* Copy text action */}
-              {canCopyAnswer && (
-                <button
-                  onClick={() => handleCopyText(message.id, message.text)}
-                  className="absolute top-2 right-2 p-1 rounded-md opacity-0 group-hover:opacity-100 hover:bg-muted transition-all text-muted-foreground cursor-pointer"
-                  title="Sao chép nội dung câu trả lời"
-                >
-                  {copiedId === message.id ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-500" />
-                  ) : (
-                    <Copy className="w-3.5 h-3.5" />
-                  )}
-                </button>
-              )}
             </TooltipTrigger>
             <TooltipContent id={timestampId} role="tooltip">
               {fullTimeLabel}
             </TooltipContent>
           </Tooltip>
-          {onPin && message.id > 0 && (
-            <button
-              type="button"
-              disabled={pinPending || !pinsAvailable}
-              onClick={() => onPin(message.id, !isPinned)}
-              aria-label={isPinned ? "Bỏ ghim tin nhắn" : "Ghim tin nhắn"}
-              aria-pressed={!!isPinned}
-              title={isPinned ? "Bỏ ghim tin nhắn" : "Ghim cho cả nhóm"}
+          </ContextMenu.Trigger>
+          {message.id > 0 && <>
+            <button type="button" aria-label="Tùy chọn tin nhắn" aria-haspopup="menu"
+              onClick={event => {
+                const rect = event.currentTarget.getBoundingClientRect();
+                trigger.current?.dispatchEvent(new MouseEvent("contextmenu", {
+                  bubbles: true, cancelable: true, button: 2, clientX: rect.left, clientY: rect.bottom,
+                }));
+              }}
               className={cn(
-                "absolute top-1/2 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40 [@media(hover:hover)]:opacity-0 group-hover/message:opacity-100 group-focus-within/message:opacity-100",
+                "absolute top-1 inline-flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-muted focus-visible:outline-2 [@media(hover:hover)]:opacity-0 group-hover/message:opacity-100 group-focus-within/message:opacity-100",
                 isSelf && !isAI ? "right-full mr-1" : "left-full ml-1",
-                isPinned && "text-foreground [@media(hover:hover)]:opacity-100",
-              )}
-            >
-              <Pin className="size-3.5" fill={isPinned ? "currentColor" : "none"} />
+              )}>
+              <Ellipsis size={16} />
             </button>
-          )}
+            <ContextMenu.Portal>
+              <ContextMenu.Positioner className="z-50">
+                <ContextMenu.Popup className="min-w-44 rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+                  {onPin && <ContextMenu.Item className={itemStyle} disabled={pinPending || !pinsAvailable}
+                    onClick={() => onPin(message.id, !isPinned)}>
+                    <Pin size={15} />{isPinned ? "Bỏ ghim" : "Ghim tin nhắn"}
+                  </ContextMenu.Item>}
+                  {noteAction && <ContextMenu.Item className={itemStyle} onClick={noteAction.run}>
+                    <NotebookPen size={15} />{noteAction.label}
+                  </ContextMenu.Item>}
+                  {message.text.trim() && <ContextMenu.Item className={itemStyle} onClick={() => handleCopyText(message.text)}>
+                    <Copy size={15} />Sao chép
+                  </ContextMenu.Item>}
+                </ContextMenu.Popup>
+              </ContextMenu.Positioner>
+            </ContextMenu.Portal>
+          </>}
+          </ContextMenu.Root>
           </div>
           {showTimestamp && hasTimestamp && (
             <time
@@ -283,25 +295,13 @@ const MemoizedMessageItem = React.memo(
 
               return (
                 <div className="flex flex-wrap gap-1.5 pt-0.5 pl-1">
-                  {uniqueCitations.map((citation, idx) => {
-                    const docId = citation.documentId;
-                    const docDisplayName = citation.documentName
-                      ? `${citation.documentName} - Trang ${citation.pageNumber}`
-                      : docId
-                        ? `Tài liệu #${docId} - Trang ${citation.pageNumber}`
-                        : `Trang ${citation.pageNumber}`;
-
-                    return (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => onCitationClick(citation.pageNumber, docId)}
-                        className="flex cursor-pointer h-7 min-w-0 max-w-[min(100%,260px)] items-center gap-1 rounded-lg border border-border bg-card px-2.5 text-xs font-semibold transition-all duration-200 hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-ring">
-                        <MapPin className="w-2.5 h-2.5 shrink-0 text-primary" />
-                        <span className="truncate">{docDisplayName}</span>
-                      </button>
-                    );
-                  })}
+                  {uniqueCitations.map((citation, idx) => (
+                    <CitationChip
+                      key={idx}
+                      {...citation}
+                      onClick={() => onCitationClick(citation.pageNumber, citation.documentId)}
+                    />
+                  ))}
                 </div>
               );
             })()}
@@ -315,7 +315,7 @@ const MemoizedMessageItem = React.memo(
     prevProps.pinsAvailable === nextProps.pinsAvailable &&
     prevProps.onPin === nextProps.onPin &&
     prevProps.message === nextProps.message &&
-    prevProps.copiedId === nextProps.copiedId &&
+    prevProps.noteAction?.run === nextProps.noteAction?.run &&
     prevProps.isAI === nextProps.isAI &&
     prevProps.isAiQuery === nextProps.isAiQuery &&
     prevProps.isSelf === nextProps.isSelf &&
@@ -382,7 +382,6 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
 }) => {
   const [inputValue, setInputValue] = useState("");
   const [mode, setMode] = useState<"ai" | "group">("ai");
-  const [copiedId, setCopiedId] = useState<number | null>(null);
   const [showAiSuggestion, setShowAiSuggestion] = useState(false);
   const messagesRef = useRef<HTMLDivElement>(null);
   const jumpingRef = useRef(!!jumpToMessage);
@@ -556,11 +555,13 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
     }
   };
 
-  const handleCopyText = useCallback((id: number, text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedId(id);
-    toast.success("Đã sao chép nội dung vào clipboard");
-    setTimeout(() => setCopiedId(null), 2000);
+  const handleCopyText = useCallback(async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success("Đã sao chép tin nhắn");
+    } catch {
+      toast.error("Không thể sao chép tin nhắn.");
+    }
   }, []);
 
   const handleMessagesScroll = useCallback(() => {
@@ -606,6 +607,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
     };
   }, [jumpToMessage]);
 
+  const sourceNotes = useSourceNotes();
   const readyDocuments = documents.filter((doc) => doc.status === "READY");
   const scopeLabel =
     selectedDocCount === totalDocCount || selectedDocCount === 0
@@ -683,10 +685,17 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
                   isSelf={isSelf}
                   isGroupStart={isGroupStart}
                   isGroupEnd={isGroupEnd}
-                  copiedId={copiedId}
+                  noteAction={sourceNotes.messageAction(message.id)}
                   onCitationClick={onCitationClick}
                   handleCopyText={handleCopyText}
                 />
+                {message.id > 0 && <div className={cn(
+                  "empty:hidden",
+                  isSelf && !isAI ? "ml-auto max-w-[88%] [&>*]:ml-auto" : "ml-10 pr-8",
+                )}>
+                  {sourceNotes.trigger({ messageId: message.id })}
+                  {sourceNotes.openedKey === `m${message.id}` && <div className="mt-1 max-w-2xl [&>section]:max-h-96">{sourceNotes.panel()}</div>}
+                </div>}
               </div>
             );
           })
@@ -708,7 +717,6 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
               isSelf={false}
               isGroupStart
               isGroupEnd
-              copiedId={null}
               onCitationClick={onCitationClick}
               handleCopyText={handleCopyText}
               pendingStatus={aiProgressAvailable ? progressLabels[stage] : "Đang chờ câu trả lời…"}
