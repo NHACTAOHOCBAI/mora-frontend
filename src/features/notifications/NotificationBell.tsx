@@ -18,7 +18,7 @@ export function NotificationBell() {
     <Button variant="ghost" size="icon" className="relative cursor-pointer max-md:size-11"
       aria-label={"Thông báo, " + count + " chưa đọc"}>
       <Bell className="size-5" />
-      {count > 0 && (
+      {!open && count > 0 && (
         <span key={count} aria-live="polite"
           className="absolute top-0.5 right-0 grid h-4 min-w-4 place-items-center rounded-full bg-red-600 px-1 text-[10px] leading-none font-semibold text-white ring-2 ring-card motion-safe:animate-in motion-safe:zoom-in md:-top-1 md:-right-1">
           {count > 99 ? "99+" : count}

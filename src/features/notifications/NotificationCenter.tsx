@@ -34,7 +34,6 @@ function NotificationHeader({ count, close }: Props & { count: number }) {
       <div>
         <Heading className={close ? "type-card-title flex items-center gap-2" : "type-page-title"}>
           Thông báo
-          {!!close && count > 0 && <Badge variant="secondary">{count > 99 ? "99+" : count}</Badge>}
         </Heading>
         {!close && <p className="type-body-relaxed mt-2 text-muted-foreground">Theo dõi hoạt động trong không gian học tập của bạn.</p>}
       </div>

@@ -11,10 +11,29 @@ import { useNotificationActions } from "./useNotifications";
 
 type Props = { n: Notice; now: Date; close?: () => void };
 
+function compactSummary(n: Notice) {
+  if (!n.available) return;
+  switch (n.type) {
+    case "SPACE_MEMBER_JOINED":
+    case "SPACE_MEMBER_LEFT":
+    case "PLAN_REQUESTED":
+      return { title: n.message.replace(/\.$/, "") };
+    case "PLAN_APPROVED":
+    case "PLAN_REJECTED": {
+      const plan = n.message.match(/^Yêu cầu nâng lên (.+?) đã /)?.[1];
+      if (!plan) return;
+      return n.type === "PLAN_APPROVED"
+        ? { title: `Đã duyệt nâng lên ${plan}`, detail: "Gói mới đã có hiệu lực" }
+        : { title: `Đã từ chối nâng lên ${plan}`, detail: "Xem lý do trong lịch sử yêu cầu" };
+    }
+  }
+}
+
 export function NotificationItem({ n, now, close }: Props) {
   const [Icon, color] = icons[n.type];
   const date = new Date(n.createdAt);
   const compact = !!close;
+  const summary = compact ? compactSummary(n) : undefined;
   const change = useNotificationActions();
   const invitation = useRespondToMemberInvitation();
   const navigate = useNavigate();
@@ -47,7 +66,7 @@ export function NotificationItem({ n, now, close }: Props) {
 
   return (
     <article className={cn("group/notice relative flex items-start gap-1 transition-colors hover:bg-muted/60 motion-reduce:transition-none",
-      compact ? "px-4 py-3" : "p-4 sm:px-5", !n.read && "bg-primary/[0.035]")}>
+      compact ? "px-4 py-3 focus-within:bg-muted/60" : "p-4 sm:px-5", !compact && !n.read && "bg-primary/[0.035]")}>
       <div className="min-w-0 flex-1">
         <button type="button" onClick={open} disabled={pending}
           className="flex min-h-11 w-full cursor-pointer items-start gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-ring">
@@ -63,22 +82,25 @@ export function NotificationItem({ n, now, close }: Props) {
           )}
           <span className="min-w-0 flex-1 space-y-1">
             <span className="flex items-center gap-2">
-              <span className={cn("type-body flex-1 wrap-anywhere", n.read ? "font-medium" : "font-semibold", !n.available && "text-muted-foreground")}>
-                {n.title}
+              <span className={cn("type-body min-w-0 flex-1 wrap-anywhere", n.read ? "font-medium" : "font-semibold", !n.available && "text-muted-foreground")}>
+                {summary?.title ?? n.title}
               </span>
               {!compact && <span className="hidden sm:inline">{timestamp}</span>}
               {!n.read && <span className="size-2 shrink-0 rounded-full bg-primary"><span className="sr-only">Chưa đọc</span></span>}
             </span>
-            <span className={cn("type-body block wrap-anywhere text-muted-foreground", compact && "line-clamp-2")}>
+            {!summary && <span className={cn("type-body block wrap-anywhere text-muted-foreground", compact && "line-clamp-2")}>
               {accepted ? "Đã tham gia" : n.message}
-            </span>
+            </span>}
             <span className={cn("type-meta flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground",
               !compact && !n.spaceName && "sm:hidden")}>
+              {summary?.detail && <span>{summary.detail}</span>}
               {n.spaceName && <span className="inline-flex min-w-0 items-center gap-1">
                 <Folder className="size-3.5 shrink-0" /><span className="truncate">{n.spaceName}</span>
               </span>}
-              {compact && n.spaceName && <span aria-hidden>·</span>}
-              <span className={compact ? "" : "sm:hidden"}>{timestamp}</span>
+              <span className={compact ? "inline-flex shrink-0 items-center gap-2" : "sm:hidden"}>
+                {compact && (n.spaceName || summary?.detail) && <span aria-hidden>·</span>}
+                {timestamp}
+              </span>
             </span>
           </span>
         </button>
@@ -88,7 +110,7 @@ export function NotificationItem({ n, now, close }: Props) {
         </div>}
         {accepted && <Button variant="link" size="sm" className="ml-12 px-0 max-md:min-h-11" disabled={pending} onClick={open}>Mở Space</Button>}
       </div>
-      <DropdownMenu>
+      {!compact && <DropdownMenu>
         <DropdownMenuTrigger disabled={pending} aria-label={"Tùy chọn " + n.title}
           render={<Button variant="ghost" size="icon" className={cn("-mt-1.5 -mr-1 max-md:size-11",
             !pending && "md:[@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover/notice:opacity-100 group-focus-within/notice:opacity-100 aria-expanded:opacity-100")} />}>
@@ -102,7 +124,7 @@ export function NotificationItem({ n, now, close }: Props) {
             <Trash2 /> Xóa thông báo
           </DropdownMenuItem>
         </DropdownMenuContent>
-      </DropdownMenu>
+      </DropdownMenu>}
     </article>
   );
 }
